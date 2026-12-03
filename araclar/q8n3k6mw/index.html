@@ -1,12 +1,11 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="tr">
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <meta name="robots" content="noindex, nofollow" />
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
   <title>Sayfa</title>
   <style>
-    :root { color-scheme: light dark; }
     body { margin: 0; font: 16px/1.4 system-ui, sans-serif; background: #10141c; color: #e8edf5; }
     main { max-width: 960px; margin: 0 auto; padding: 24px 16px 40px; }
     form { display: grid; gap: 10px; max-width: 320px; }
@@ -14,7 +13,6 @@
     input { padding: 10px 12px; border-radius: 8px; border: 1px solid #3a4454; background: #0c1016; color: inherit; }
     button { padding: 10px 12px; border: 0; border-radius: 8px; background: #2f6fed; color: #fff; font-weight: 700; cursor: pointer; }
     .err { min-height: 1.2em; color: #f0a8a8; font-size: 14px; }
-    .bos { min-height: 600px; }
   </style>
 </head>
 <body>
@@ -23,6 +21,7 @@
     var UH = "8c6976e5b5410415bde908bd4dee15dfb167a9c873fc4bb8a81f6f2ab448a918";
     var PH = "d7d094060f1bc557a106d858fcd2570562708b6c4b769f0dc3a900fa53021a12";
     var SK = "q8n3k6mw";
+    var BOX = "PGlmcmFtZSB3aWR0aD0iMTAwJSIgaGVpZ2h0PSI2MDAiIHNyYz0iaHR0cHM6Ly93d3cueW91dHViZS1ub2Nvb2tpZS5jb20vZW1iZWQvdGVzdCIgcmVmZXJyZXJwb2xpY3k9InN0cmljdC1vcmlnaW4td2hlbi1jcm9zcy1vcmlnaW4iIGFsbG93ZnVsbHNjcmVlbj48L2lmcmFtZT4=";
 
     function rrot(n, x) { return (x >>> n) | (x << (32 - n)); }
     function sha256(s) {
@@ -74,11 +73,7 @@
       return d === 0;
     }
     function showVideo() {
-      var app = document.getElementById("app");
-      app.replaceChildren();
-      var box = document.createElement("div");
-      box.className = "bos";
-      app.appendChild(box);
+      document.getElementById("app").innerHTML = atob(BOX);
     }
     function showForm() {
       var app = document.getElementById("app");
