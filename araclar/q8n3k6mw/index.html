@@ -21,7 +21,6 @@
     var UH = "8c6976e5b5410415bde908bd4dee15dfb167a9c873fc4bb8a81f6f2ab448a918";
     var PH = "d7d094060f1bc557a106d858fcd2570562708b6c4b769f0dc3a900fa53021a12";
     var SK = "q8n3k6mw";
-    var BOX = "PGlmcmFtZSB3aWR0aD0iMTAwJSIgaGVpZ2h0PSI2MDAiIHNyYz0iaHR0cHM6Ly93d3cueW91dHViZS1ub2Nvb2tpZS5jb20vZW1iZWQvdGVzdCIgcmVmZXJyZXJwb2xpY3k9InN0cmljdC1vcmlnaW4td2hlbi1jcm9zcy1vcmlnaW4iIGFsbG93ZnVsbHNjcmVlbj48L2lmcmFtZT4=";
 
     function rrot(n, x) { return (x >>> n) | (x << (32 - n)); }
     function sha256(s) {
@@ -72,8 +71,31 @@
       for (var i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i);
       return d === 0;
     }
+    function videoId(raw) {
+      var s = String(raw || "").trim();
+      var m = s.match(/(?:youtu\.be\/|embed\/|shorts\/|[?&]v=)([A-Za-z0-9_-]{11})/);
+      if (m) return m[1];
+      if (/^[A-Za-z0-9_-]{11}$/.test(s)) return s;
+      return "";
+    }
     function showVideo() {
-      document.getElementById("app").innerHTML = atob(BOX);
+      var app = document.getElementById("app");
+      app.innerHTML = '<form id="v"><label>Video linki<input name="url" placeholder="YouTube linki" required></label><button type="submit">Aç</button><p class="err" id="ve"></p></form><div id="player"></div>';
+      document.getElementById("v").onsubmit = function (ev) {
+        ev.preventDefault();
+        var id = videoId(new FormData(ev.target).get("url"));
+        if (!id) { document.getElementById("ve").textContent = "Link okunamadı."; return; }
+        document.getElementById("ve").textContent = "";
+        var frame = document.createElement("iframe");
+        frame.width = "100%";
+        frame.height = "600";
+        frame.src = "https://www.youtube-nocookie.com/embed/" + id;
+        frame.referrerPolicy = "strict-origin-when-cross-origin";
+        frame.allowFullscreen = true;
+        frame.title = "Video";
+        var player = document.getElementById("player");
+        player.replaceChildren(frame);
+      };
     }
     function showForm() {
       var app = document.getElementById("app");
