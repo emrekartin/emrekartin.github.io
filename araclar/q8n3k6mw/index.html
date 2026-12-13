@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="tr" translate="no">
+<script>try{var t=localStorage.getItem("ek-theme");if(t==="dark"||(!t&&matchMedia("(prefers-color-scheme: dark)").matches))document.documentElement.dataset.theme="dark"}catch(e){}</script>
+<head>
+  <meta charset="utf-8" />
+  <meta name="google" content="notranslate" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>Diğer — Emre Kartın</title>
+  <meta name="theme-color" content="#d5dce6" />
+  <link rel="icon" href="/favicon.ico" sizes="48x48" />
+  <link rel="icon" href="/favicon-48.png" type="image/png" sizes="48x48" />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+  <link rel="stylesheet" href="/site.css?v=35" />
+  <style>
+    #app { padding: 1.5rem 0 2.5rem; }
+    #app > h1 { text-align: center; }
+    .login { max-width: 22rem; margin: 1.5rem auto 0; }
+    .login button { width: 100%; }
+    .login .saved::placeholder { color: var(--ink); opacity: 1; }
+    .remember { display: flex; align-items: center; gap: .5rem; margin: 0 0 1rem; font-size: .95rem; cursor: pointer; }
+    .remember input { width: 1.05rem; height: 1.05rem; margin: 0; accent-color: var(--rust); }
+  </style>
+</head>
+<body>
+  <div class="wrap wrap-wide">
+    <main id="app" hidden>
+      <h1 class="page-title">Giriş</h1>
+      <form id="f" class="login">
+        <div class="field">
+          <label for="u">Kullanıcı</label>
+          <input id="u" name="u" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" required />
+        </div>
+        <div class="field">
+          <label for="p">Şifre</label>
+          <input id="p" name="p" type="password" autocomplete="current-password" required />
+        </div>
+        <label class="remember"><input id="r" type="checkbox" checked /> Beni hatırla</label>
+        <div class="actions"><button type="submit">Giriş yap</button></div>
+        <p class="error" id="e" role="alert"></p>
+      </form>
+    </main>
+  </div>
+  <script>
+    var BLOB = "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";
+
+    function b64(s) { return Uint8Array.from(atob(s), function (c) { return c.charCodeAt(0); }); }
+
+    async function derive(u, p) {
+      var base = await crypto.subtle.importKey("raw", new TextEncoder().encode(u + "\u0000" + p), "PBKDF2", false, ["deriveKey"]);
+      return crypto.subtle.deriveKey(
+        { name: "PBKDF2", hash: "SHA-256", salt: b64(BLOB).slice(0, 16), iterations: 600000 },
+        base, { name: "AES-GCM", length: 256 }, false, ["decrypt"]);
+    }
+
+    async function unlock(key) {
+      var raw = b64(BLOB);
+      return new TextDecoder().decode(await crypto.subtle.decrypt({ name: "AES-GCM", iv: raw.slice(16, 28) }, key, raw.slice(28)));
+    }
+
+    // "Beni hatırla" formu dolu getirir, girişi kendiliğinden yapmaz. Parola saklanmaz. Ondan üretilen, dışarı aktarılamayan anahtar IndexedDB'de durur.
+    function store(mode, fn) {
+      return new Promise(function (ok, no) {
+        var r = indexedDB.open("q8n3k6mw", 1);
+        r.onupgradeneeded = function () { r.result.createObjectStore("k"); };
+        r.onerror = function () { no(r.error); };
+        r.onsuccess = function () {
+          var db = r.result, tx = db.transaction("k", mode), q = fn(tx.objectStore("k"));
+          tx.oncomplete = function () { db.close(); ok(q.result); };
+          tx.onabort = function () { db.close(); no(tx.error); };
+        };
+      });
+    }
+    function forget() { return store("readwrite", function (s) { return s.delete("me"); }).catch(function () {}); }
+    function logout() { location.reload(); }
+
+    var app = document.getElementById("app");
+    var form = document.getElementById("f");
+    var f = form.elements;
+    var saved = null;
+
+    // Şifre kutusu boşken kayıtlı anahtar kullanılabilir mi? Başka kullanıcı adı yazılırsa kullanılmaz.
+    function useSaved() { return !!saved && !f.p.value && f.u.value === saved.user; }
+    function paint() {
+      var on = !!saved && f.u.value === saved.user;
+      f.p.required = !on;
+      f.p.placeholder = on ? "••••••••••" : "";
+      f.p.classList.toggle("saved", on);
+    }
+    f.u.oninput = paint;
+    f.r.onchange = function () {
+      if (f.r.checked) return;
+      saved = null;
+      forget();
+      paint();
+    };
+
+    form.onsubmit = async function (ev) {
+      ev.preventDefault();
+      var btn = form.querySelector("button"), err = document.getElementById("e"), key, code;
+      btn.disabled = true;
+      btn.textContent = "Açılıyor…";
+      err.textContent = "";
+      try {
+        key = useSaved() ? saved.key : await derive(f.u.value, f.p.value);
+        code = await unlock(key);
+      } catch (x) {
+        btn.disabled = false;
+        btn.textContent = "Giriş yap";
+        err.textContent = "Kullanıcı adı ya da şifre yanlış.";
+        f.p.select();
+        return;
+      }
+      if (f.r.checked) {
+        var me = { user: f.u.value, key: key };
+        await store("readwrite", function (s) { return s.put(me, "me"); }).catch(function () {});
+      } else await forget();
+      new Function(code)();
+    };
+
+    (async function () {
+      var me;
+      try { me = await store("readonly", function (s) { return s.get("me"); }); } catch (x) {}
+      if (me) {
+        f.u.value = me.user;
+        // Sayfanın şifresi değiştiyse kayıtlı anahtar tutmaz, şifre yeniden istenir.
+        try { await unlock(me.key); saved = me; } catch (x) {}
+      }
+      paint();
+      app.hidden = false;
+      (saved ? form.querySelector("button") : me ? f.p : f.u).focus();
+    })();
+  </script>
+</body>
+</html>
