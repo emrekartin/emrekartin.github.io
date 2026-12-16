@@ -1,55 +1,42 @@
 <!doctype html>
 <html lang="tr" translate="no">
-<script>try{var t=localStorage.getItem("ek-theme");if(t==="dark"||(!t&&matchMedia("(prefers-color-scheme: dark)").matches))document.documentElement.dataset.theme="dark"}catch(e){}</script>
 <head>
   <meta charset="utf-8" />
   <meta name="google" content="notranslate" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Masa Tenisi — Emre Kartın</title>
   <meta name="description" content="Masa Tenisi oyna. Bilgisayara karşı veya açık odalarda oyna." />
-  <meta name="theme-color" content="#d5dce6" />
+  <meta name="theme-color" content="#0b1320" />
   <link rel="icon" href="/favicon.ico" sizes="48x48" />
   <link rel="icon" href="/favicon-48.png" type="image/png" sizes="48x48" />
   <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
   <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-  <link rel="stylesheet" href="/site.css?v=34" />
-  <link rel="stylesheet" href="../hokey/hokey.css" />
-  <link rel="stylesheet" href="/araclar/odalar.css" />
+  <link rel="stylesheet" href="../masa.css?v=2">
 </head>
-<body>
-  <div class="wrap">
-    <header class="mast">
-      <a class="brand" href="/">
-        <strong>Emre Kartın</strong>
-        <span>Yazılım geliştirici · Ankara</span>
-      </a>
-      <nav class="nav" aria-label="Site">
-        <a href="/">Ana sayfa</a>
-        <a href="/araclar/" aria-current="page">Araçlar</a>
-        <a href="/yazi/">Yazılar</a>
-      </nav>
-    </header>
-
-    <main>
+<body data-game="masa-tenisi">
+  <main>
+    <header>
+      <a href="/araclar/#oyun" aria-label="Oyunlara dön"><svg viewBox="0 0 24 24"><path d="m14 5-7 7 7 7"/></svg><span>Oyunlar</span></a>
       <h1 class="page-title">Masa Tenisi</h1>
-      <div class="game-bar">
-        <select id="mode" aria-label="Oyun modu"><option value="ai">Bilgisayar</option><option value="online">Online</option></select>
-        <select id="level" aria-label="Zorluk"><option>Kolay</option><option selected>Orta</option><option>Zor</option></select>
-        <button id="browse-rooms" aria-controls="lobby" aria-expanded="false">Açık odalar</button>
+      <div class="tools">
+        <button id="expand" title="Tam ekran" aria-label="Tam ekran"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></svg></button>
+        <button id="help" title="Nasıl oynanır?" aria-label="Nasıl oynanır?"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M9 9a3 3 0 1 1 5 2.2c-1.2.8-2 1.2-2 2.8m0 3h.01"/></svg></button>
       </div>
-      <div class="online-box" id="lobby" hidden></div>
-      <div class="rink">
-        <div class="scores"><span>Sen</span><strong id="score">0 – 0</strong><span id="other">Bilgisayar</span></div>
-        <canvas width="800" height="1240" tabindex="0" aria-label="Masa tenisi. Mavi raketi yön tuşlarıyla veya sürükleyerek hareket ettir."></canvas>
-        <div id="overlay"><span id="message" role="status"></span><button id="start">Başla</button></div>
-      </div>
-      <p class="game-help">Mavi raketi fare, dokunma veya sağ ve sol oklarla kaydır. Vuruş otomatik. Hareket hâlinde vurursan top falso alır. Smaç için vuruştan hemen önce dokun veya boşluk tuşuna bas. 11 sayıya ulaş ve iki farkla kazan.</p>
-    </main>
-    <footer class="site-footer"><a href="/araclar/#oyun">← Oyunlar</a></footer>
-  </div>
+    </header>
+    <div class="toolbar">
+      <select id="mode" aria-label="Oyun modu"><option value="ai">Bilgisayar</option><option value="online">Online</option></select>
+      <button id="browse-rooms" aria-controls="lobby" aria-expanded="false">Açık odalar</button>
+      <select id="level" aria-label="Zorluk"><option>Kolay</option><option selected>Orta</option><option>Zor</option></select>
+      <button id="reset" title="Yeni oyun" aria-label="Yeni oyun"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5v6h6m-6 0a8 8 0 1 1 2 7"/></svg></button>
+    </div>
+    <section class="online-box" id="lobby" hidden></section>
+    <section id="table" aria-label="Masa Tenisi"></section>
+    <dialog id="guide"><form method="dialog"><button aria-label="Kapat">×</button></form><h2>Masa Tenisi</h2><div id="rules"></div></dialog>
+    <dialog id="restart"><h2>Yeni oyun?</h2><p>Devam eden oyun sona erecek.</p><form method="dialog"><button>Vazgeç</button><button value="yes" class="primary">Yeniden başla</button></form></dialog>
+  </main>
+  <script src="../oyun-ses.js?v=1"></script>
   <script src="../peerjs.min.js?v=1.5.5"></script>
   <script src="../p2p.js?v=4"></script>
-  <script src="./tenis.js"></script>
-  <script src="/site.js?v=15"></script>
+  <script type="module" src="../masa.js?v=2"></script>
 </body>
 </html>
