@@ -1,0 +1,21 @@
+.room-buttons,
+.room-list {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.online-box .online-status {
+  margin: 8px 0;
+}
+.room-list button {
+  background: var(--paper);
+  color: var(--ink);
+  border-color: var(--line);
+  font-size: 0.84rem;
+}
+.room-buttons button {
+  font-size: 0.85rem;
+}
+.heading + .game-bar {
+  margin: 1rem 0;
+}

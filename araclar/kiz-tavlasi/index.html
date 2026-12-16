@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="tr" translate="no">
+<script>try{var t=localStorage.getItem("ek-theme");if(t==="dark"||(!t&&matchMedia("(prefers-color-scheme: dark)").matches))document.documentElement.dataset.theme="dark"}catch(e){}</script>
+<head>
+  <meta charset="utf-8" />
+  <meta name="google" content="notranslate" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Kız Tavlası — Emre Kartın</title>
+  <meta name="description" content="Kız Tavlası oyna. Zar at ve pulları topla." />
+  <meta name="theme-color" content="#d5dce6" />
+  <link rel="icon" href="/favicon.ico" sizes="48x48" />
+  <link rel="icon" href="/favicon-48.png" type="image/png" sizes="48x48" />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+  <link rel="stylesheet" href="/site.css?v=34" />
+  <link rel="stylesheet" href="../masa.css" />
+  <link rel="stylesheet" href="/araclar/odalar.css" />
+</head>
+<body>
+  <div class="wrap">
+    <header class="mast">
+      <a class="brand" href="/">
+        <strong>Emre Kartın</strong>
+        <span>Yazılım geliştirici · Ankara</span>
+      </a>
+      <nav class="nav" aria-label="Site">
+        <a href="/">Ana sayfa</a>
+        <a href="/araclar/" aria-current="page">Araçlar</a>
+        <a href="/yazi/">Yazılar</a>
+      </nav>
+    </header>
+
+    <main data-game="kiz-tavlasi">
+      <div class="heading"><h1 class="page-title">Kız Tavlası</h1><button id="reset">Yeni oyun</button></div>
+      <div class="game-bar"><select id="mode" aria-label="Oyun modu"><option value="ai">Bilgisayar</option><option value="online">Online</option></select></div>
+      <div class="online-box" id="lobby" hidden></div>
+      <p id="rules"></p>
+      <section id="table" aria-label="Kız Tavlası"></section>
+    </main>
+    <footer class="site-footer"><a href="/araclar/#oyun">← Oyunlar</a></footer>
+  </div>
+  <script src="../peerjs.min.js?v=1.5.5"></script>
+  <script src="../p2p.js?v=3"></script>
+  <script src="../masa.js"></script>
+  <script src="/site.js?v=13"></script>
+</body>
+</html>

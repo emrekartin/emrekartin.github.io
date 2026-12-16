@@ -6,13 +6,14 @@
   <meta name="google" content="notranslate" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Satranç — Emre Kartın</title>
-  <meta name="description" content="Tarayıcıda satranç. Aynı cihazda iki kişi, bilgisayara karşı ya da link paylaşarak online oyna." />
+  <meta name="description" content="Tarayıcıda satranç. Aynı cihazda iki kişi, bilgisayara karşı ya da açık odalarda online oyna." />
   <meta name="theme-color" content="#d5dce6" />
   <link rel="icon" href="/favicon.ico" sizes="48x48" />
   <link rel="icon" href="/favicon-48.png" type="image/png" sizes="48x48" />
   <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
   <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
   <link rel="stylesheet" href="/site.css?v=34" />
+  <link rel="stylesheet" href="/araclar/odalar.css" />
 </head>
 <body>
   <div class="wrap">
@@ -56,6 +57,7 @@
         <option value="15+10">15 + 10 sn</option>
         <option value="30+0">30 dk</option>
       </select>
+      <button type="button" id="browse-rooms" aria-controls="c-online" aria-expanded="false">Açık odalar</button>
       <span class="grow"></span>
       <button type="button" id="c-undo" class="ghost">Geri al</button>
       <button type="button" id="c-new">Yeni oyun</button>
@@ -66,7 +68,7 @@
     <div id="c-board" class="board chess" role="grid" aria-label="Satranç tahtası"></div>
     <div class="side-row"><p id="c-taken-bottom" class="taken"></p><span id="c-clock-bottom" class="clock" hidden></span></div>
     <div id="c-promo" class="promo" hidden></div>
-    <p class="game-help">Taşa tıkla, gideceği kareyi seç. Online modda “Yeni oyun” sana bir link verir; rakibin linki açınca bağlanırsınız. Linki açan siyahlarla oynar, süreyi linki gönderen seçer. Saat ilk hamleden sonra başlar.</p>
+    <p class="game-help">Taşa tıkla, gideceği kareyi seç. Online modda oda kur veya açık odaya katıl. Katılan oyuncu siyahlarla oynar. Süreyi oda sahibi seçer. Saat ilk hamleden sonra başlar.</p>
 
     <footer class="site-footer">
       <a href="/araclar/">← Kullanılabilir araçlar</a>
@@ -74,7 +76,7 @@
   </div>
   <script src="/araclar/oyun-ses.js?v=1"></script>
   <script src="/araclar/peerjs.min.js?v=1.5.5"></script>
-  <script src="/araclar/p2p.js?v=1"></script>
+  <script src="/araclar/p2p.js?v=4"></script>
   <script src="./app.js?v=3"></script>
 <script src="/site.js?v=12"></script>
 </body>
