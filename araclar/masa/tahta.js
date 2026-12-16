@@ -12,7 +12,7 @@ import {
   tag,
   note,
   result,
-} from "./shared.js";
+} from "./shared.js?v=3";
 const roll = () => [1 + rand(6), 1 + rand(6)];
 const die = (d) =>
   '<i class="die d' +

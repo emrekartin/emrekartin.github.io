@@ -21,7 +21,7 @@ import {
   card,
   tag,
   result,
-} from "./shared.js";
+} from "./shared.js?v=3";
 const lane = (...a) => '<div class="seatline">' + a.join("") + "</div>";
 const compare = (a, b, n = 1) => [Math.sign(a - b) * n, Math.sign(b - a) * n];
 const stack = (n) =>
@@ -134,9 +134,9 @@ const pisti = {
   project(s, p) {
     return {
       hands: hide(s.hands, p),
-      points: s.points,
+      points: s.points.map((x, i) => (s.capture === i ? x - s.bonus : x)),
       taken: s.taken,
-      bonuses: s.bonuses,
+      bonuses: s.bonuses.map((x, i) => (s.capture === i ? x - s.bonus : x)),
       log: s.log,
       n: s.deck.length,
       size: s.pile.length,
@@ -308,6 +308,7 @@ const batak = {
   apply(s, m) {
     if (m === "auto") {
       if (!s.hands[0].length) {
+        s.trick = [];
         s.end = s.wins.map((n, i) => (n >= s.bids[i] ? n : -s.bids[i]));
         return;
       }
@@ -390,7 +391,8 @@ const batak = {
       n = sum(v.wins);
     function player(j) {
       const i = (p + j) % 4;
-      return seat(v, i, v.wins[i] + " / " + (v.bids[i] || "–") + " el");
+      const won = v.wins[i] - (v.trick.length === 4 && i === v.turn ? 1 : 0);
+      return seat(v, i, won + " / " + (v.bids[i] || "–") + " el");
     }
     const trick =
       '<div class="cross">' +
@@ -551,6 +553,7 @@ const poker = {
           s.hands[p][i] = s.deck.pop();
         }
       });
+      s.exchanged = n;
       s.log = n ? n + " kart değişti." : "El korundu.";
       s.fx = "flip";
     } else if (m === "raise") {
@@ -603,6 +606,7 @@ const poker = {
       h: s.hands[p],
       other: s.phase === 3 ? s.hands[1 - p] : cover(s.hands[1 - p]),
       phase: s.phase,
+      exchanged: s.exchanged ?? 0,
       bets: s.bets,
       log: s.log,
       fold: s.fold ?? null,

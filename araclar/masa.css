@@ -889,3 +889,98 @@ body.focus header .game-head {
     min-height: 110px;
   }
 }
+
+/* Moving copies live outside the hands so their stacking order stays above the board. */
+#table[data-moving] > :is(.surface, .bar, .results) {
+  pointer-events: none;
+}
+#table .flight {
+  position: absolute;
+  min-width: 0;
+  min-height: 0;
+  pointer-events: none;
+  opacity: 0;
+  z-index: 60;
+  margin: 0;
+  animation: none;
+  transition: none;
+  backface-visibility: hidden;
+  translate: none;
+  rotate: none;
+  scale: none;
+  will-change: transform;
+}
+.motion-badge {
+  position: absolute;
+  font-size: 13px;
+  color: #202621;
+  background: var(--gold);
+  padding: 5px 10px;
+  border-radius: 16px;
+  white-space: nowrap;
+  font-weight: 750;
+  box-shadow: 0 4px 12px #10152055;
+  z-index: 70;
+  opacity: 0;
+  pointer-events: none;
+}
+#table[data-moving] .current .portrait {
+  outline: none;
+}
+#table[data-moving] .current .portrait:after {
+  visibility: hidden;
+}
+#table[data-moving] .strip b {
+  color: var(--gold);
+}
+#table .tile.closed.flight {
+  border: 3px solid ivory;
+  background: linear-gradient(130deg, #ede1be, #b39660);
+  color: transparent;
+}
+#table .chip {
+  border-radius: 50%;
+  border: 4px dashed #ffedce;
+  box-shadow:
+    0 0 0 2px #992935,
+    0 4px 0 #fff3df,
+    0 7px 0 #932638,
+    inset 0 0 0 3px white;
+  background: #b93846;
+}
+[data-game="okey"] .my-discard {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  justify-content: center;
+  min-height: calc(var(--tw) * 1.4);
+}
+[data-game="okey"] .my-discard small {
+  color: #d9ece7;
+  font-size: 11px;
+  white-space: nowrap;
+}
+[data-game="okey"] .my-discard .note {
+  margin: 0;
+  padding: 4px;
+}
+
+#serve-clock {
+  width: 80%;
+  height: 3px;
+  border-radius: 3px;
+  transform-origin: left;
+  background: var(--jade);
+}
+.hand.resolved {
+  visibility: hidden;
+}
+.drawn:has(.resolved) .note {
+  translate: 0 -40px;
+}
+#table[data-moving] .bar button:not(.throw) {
+  opacity: 0.6;
+}
+#table .throw .die {
+  animation: none;
+}

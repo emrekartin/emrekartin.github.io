@@ -285,3 +285,56 @@ test("Masa tenisi · otomatik servis ve kaçan topun puanı", () => {
   assert.equal(s.points[0], 1);
   assert.equal(s.phase, "break");
 });
+
+test("Pişti · kartlar toplanmadan artı puan skora yansımaz", () => {
+  const g = cards.pisti,
+    s = g.deal(1);
+  Object.assign(s, {
+    hands: [
+      [19, 16],
+      [24, 48],
+    ],
+    pile: [6],
+  });
+  g.apply(s, "0");
+  for (const p of [0, 1]) {
+    const before = g.project(s, p);
+    assert.equal(before.capture, 0);
+    assert.equal(before.prev, 6);
+    assert.equal(before.top, 19);
+    assert.deepEqual(before.points, [0, 0]);
+    assert.deepEqual(before.bonuses, [0, 0]);
+  }
+  g.apply(s, "auto");
+  const after = g.project(s, 0);
+  assert.equal(after.size, 0);
+  assert.deepEqual(after.taken, [2, 0]);
+  assert.deepEqual(after.points, [10, 0]);
+  assert.deepEqual(after.bonuses, [10, 0]);
+});
+
+test("Poker · rakibe yalnızca değişen kart sayısı gösterilir", () => {
+  const g = cards.poker,
+    s = g.deal(1);
+  g.apply(s, "check");
+  g.apply(s, "check");
+  g.apply(s, "swap21");
+  const other = g.project(s, 1);
+  assert.equal(other.exchanged, 3);
+  assert.deepEqual(other.other, [-1, -1, -1, -1, -1]);
+  assert.equal(other.mask, undefined);
+});
+
+test("Saha · temas noktası top ilerlediğinde yer değiştirmez", () => {
+  for (const ice of [false, true]) {
+    const s = match(ice);
+    serve(s);
+    const position = { x: s.ball.x, y: s.ball.y, z: s.ball.z };
+    step(s, STEP);
+    assert.deepEqual(s.contact, position);
+    assert.notEqual(s.ball.y, position.y);
+    point(s, 0);
+    assert.deepEqual(s.contact, { x: s.ball.x, y: s.ball.y, z: s.ball.z });
+    assert.equal(s.sfx, "goal");
+  }
+});

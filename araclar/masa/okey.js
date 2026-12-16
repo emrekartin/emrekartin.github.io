@@ -14,7 +14,7 @@ import {
   bar,
   note,
   result,
-} from "./shared.js";
+} from "./shared.js?v=3";
 // 106 physical tiles, two copies of each face. The false joker has the literal value of the wild face.
 const face = (id) => id % 53;
 const value = (id, w) => (face(id) === 52 ? w : face(id) === w ? -1 : face(id));
@@ -300,6 +300,7 @@ const okey = {
         w,
         i === left ? can("take") : null,
         v.actor === i ? "recent" : "",
+        'data-discard="' + i + '"',
       ) +
       "</div>";
     const table =
@@ -373,6 +374,17 @@ const okey = {
       v,
       msg,
       table +
+        '<div class="my-discard" data-slot="discard">' +
+        "<small>Son attığın</small>" +
+        tile(
+          d[p],
+          w,
+          null,
+          "",
+          'data-discard="' +
+            p +
+            '" aria-description="Attığın son taş"',
+        ) +
         note(
           v.actor === v.p
             ? {
@@ -382,6 +394,7 @@ const okey = {
               }[v.log] || ""
             : (v.actor != null ? v.names[v.actor] + " · " : "") + v.log,
         ) +
+        "</div>" +
         won +
         '<div class="seatline">' +
         seat(v, p, h.length + " taş") +

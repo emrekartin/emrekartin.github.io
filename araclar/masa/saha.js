@@ -1,5 +1,5 @@
-import { match, move, step, STEP, clamp, serve, flight } from "./fizik.js";
-import { painter } from "./court.js";
+import { match, move, step, STEP, clamp, serve, flight } from "./fizik.js?v=3";
+import { painter } from "./court.js?v=3";
 export function mount({
   $,
   game,
@@ -42,7 +42,23 @@ export function mount({
     soundId = 0,
     seq = 0,
     received = -1;
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+  let scoreEvent = -1,
+    landed = 0;
   function ui() {
+    const scoring =
+      (s.phase === "over" || s.phase === "break") && s.winner != null;
+    if (scoring && !reduced.matches) {
+      if (scoreEvent !== s.events) {
+        scoreEvent = s.events;
+        landed = performance.now() + 385;
+      }
+      if (performance.now() < landed) {
+        pause.hidden = true;
+        return;
+      }
+    }
+
     const sig = [
       s.phase,
       ...s.points,
@@ -84,6 +100,34 @@ export function mount({
               : ice
                 ? "İlk 7 gol kazanır"
                 : "11 sayı · İki fark";
+    if (!reduced.matches && overlay.animate) {
+      if (scoring) {
+        $("score").animate(
+          [{ scale: 1 }, { color: "#ffdc8c", scale: 1.23 }, { scale: 1 }],
+          { duration: 410 },
+        );
+        overlay.animate(
+          [
+            { opacity: 0, scale: 0.92 },
+            { opacity: 1, scale: 1 },
+          ],
+          { duration: 235, easing: "ease-out" },
+        );
+      }
+      if (s.phase === "break") {
+        let countdown = $("serve-clock");
+        if (!countdown) {
+          countdown = document.createElement("i");
+          countdown.id = "serve-clock";
+          overlay.append(countdown);
+        }
+        countdown.hidden = false;
+        countdown.animate([{ scale: "1 1" }, { scale: "0 1" }], {
+          duration: Math.max(0, Number(s.clock) || 0) * 1000,
+          fill: "forwards",
+        });
+      } else if ($("serve-clock")) $("serve-clock").hidden = true;
+    }
     $("rally").textContent = playing
       ? "Ralli · " +
         s.rally +
@@ -98,6 +142,7 @@ export function mount({
   }
   function fresh() {
     s = match(ice);
+    scoreEvent = -1;
     paused = false;
     elapsed = seq = soundId = 0;
     received = -1;
@@ -154,6 +199,7 @@ export function mount({
           t.pads[1]?.y,
           t.rally,
           t.events,
+          ...(t.contact ? [t.contact.x, t.contact.y, t.contact.z] : []),
         ].every((n) => Number.isFinite(n) && Math.abs(n) < 10000)
       )
         return;

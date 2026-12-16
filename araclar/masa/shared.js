@@ -33,7 +33,7 @@ export const local = (t, a, cls = "", attrs = "") =>
   btn(t, "@" + a, cls, attrs);
 export function seat(v, i, detail = "") {
   const name = v.names[i];
-  return `<div class="seat ${i === v.turn && !v.end ? "current" : ""}"><b class="portrait tone${i}">${name[0]}</b><div><strong>${name}</strong><small>${detail || "Skor · " + v.total[i]}</small></div></div>`;
+  return `<div data-seat="${i}" class="seat ${i === v.turn && !v.end ? "current" : ""}"><b class="portrait tone${i}">${name[0]}</b><div><strong>${name}</strong><small>${detail || "Skor · " + v.total[i]}</small></div></div>`;
 }
 export const note = (t) => '<div class="note">' + t + "</div>";
 export const bar = (...buttons) =>

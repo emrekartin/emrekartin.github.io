@@ -1,4 +1,5 @@
-import { seq, points, primary } from "./masa/shared.js";
+import { GameStage, SolitaireStage } from "./masa/hareket.js?v=3";
+import { seq, points, primary } from "./masa/shared.js?v=3";
 const $ = (id) => document.getElementById(id),
   table = $("table"),
   mode = $("mode"),
@@ -67,7 +68,13 @@ function drag(drop) {
     document.elementFromPoint(e.clientX, e.clientY)?.closest("[data-slot]");
   table.addEventListener("pointerdown", (e) => {
     const el = e.target.closest("[data-grab]");
-    if (!el || e.button !== 0 || !e.isPrimary) return;
+    if (
+      table.hasAttribute("data-moving") ||
+      !el ||
+      e.button !== 0 ||
+      !e.isPrimary
+    )
+      return;
     drag = { el, x: e.clientX, y: e.clientY, id: e.pointerId };
   });
   table.addEventListener("pointermove", (e) => {
@@ -164,7 +171,7 @@ function boardGame(g) {
     );
   }
 
-  const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+  const motion = new GameStage(table, sound);
   function save() {
     if (live || !state) return;
     try {
@@ -209,10 +216,6 @@ function boardGame(g) {
       live ? "Oyuncu " + (i + 1) : ["Sen", "Ece", "Can", "Ada"][i],
     );
   function render(old) {
-    const previous = new Map();
-    if (!reduced.matches)
-      for (const element of table.querySelectorAll("[data-piece]"))
-        previous.set(element.dataset.piece, element.getBoundingClientRect());
     if (!v) return;
     const focused = document.activeElement?.matches(":focus-visible")
       ? document.activeElement.dataset.act
@@ -246,99 +249,26 @@ function boardGame(g) {
     const result = v.end
       ? '<div class="results">' + label + scores + again + "</div>"
       : "";
+    motion.capture();
     table.innerHTML = g.view(v, ui) + (v.end ? result : progress());
-    if (!reduced.matches) {
-      const animate = (el, frames, delay = 0) =>
-        el.animate(frames, {
-          duration: 220,
-          delay,
-          fill: "backwards",
-          easing: "cubic-bezier(.23,.76,.31,1)",
-        });
-      table.querySelectorAll("[data-piece]").forEach((el, i) => {
-        const before = previous.get(el.dataset.piece);
-        const after = el.getBoundingClientRect();
-        if (before) {
-          const dx = before.left - after.left,
-            dy = before.top - after.top;
-          if (Math.abs(dx) + Math.abs(dy) > 2)
-            animate(el, [
-              { translate: dx + "px " + dy + "px" },
-              { translate: "0 0" },
-            ]);
-        } else
-          animate(
-            el,
-            [
-              { opacity: 0, translate: "0 -20px", rotate: "-5deg" },
-              { opacity: 1, translate: "0 0", rotate: "0deg" },
-            ],
-            previous.size ? 0 : i * 24,
-          );
-      });
-      if (old && v.fx === "open" && old !== v)
-        for (const el of table.querySelectorAll(".die"))
-          animate(el, [
-            { rotate: "-120deg", scale: ".65" },
-            { rotate: "0deg", scale: "1" },
-          ]);
-      if (
-        game === "tavla" &&
-        old &&
-        old !== v &&
-        v.last &&
-        v.last !== old.last &&
-        v.fx !== "turn"
-      ) {
-        const move = v.last,
-          src = move.p === seat ? move.i : 25 - move.i;
-        const a = table.querySelector('[data-slot="' + src + '"]'),
-          b = table.querySelector(".latest .man:last-child");
-        if (a && b) {
-          const x = a.getBoundingClientRect(),
-            y = b.getBoundingClientRect();
-          animate(b, [
-            {
-              translate:
-                x.left - y.left + "px " + (x.top + x.height / 2 - y.top) + "px",
-            },
-            { translate: "0 0" },
-          ]);
-        }
-      }
-    }
+    const duration = motion.play(game, old, v);
     if (focused && CSS.escape)
       table
         .querySelector('[data-act="' + CSS.escape(focused) + '"]')
         ?.focus({ preventScroll: true });
+    return duration;
   }
   function present(newView) {
     const old = v;
     v = newView;
     if (old?.end && !v.end) ui = {};
     v.names[seat] = "Sen";
-    if (!old || v.round !== old.round) {
-      sound("flip");
-    } else if (v.end) sound(v.end[seat] >= Math.max(...v.end) ? "win" : "lose");
-    else if (v.fx) sound(v.fx);
     if (g.reconcile) g.reconcile(v, ui, old);
     else ui = {};
-    render(old);
-    if (
-      old &&
-      v.fx &&
-      v.round === old.round &&
-      !matchMedia("(prefers-reduced-motion: reduce)").matches
-    )
-      table.querySelector(".recent:not([data-piece])")?.animate(
-        [
-          { opacity: 0.2, translate: "0 -14px" },
-          { opacity: 1, translate: "0 0" },
-        ],
-        { duration: 250 },
-      );
+    return render(old);
   }
   function stop() {
+    motion.finish(true);
     clearTimeout(job);
     session++;
     v = null;
@@ -357,7 +287,7 @@ function boardGame(g) {
     update();
   }
   // The host owns the deck and validates the turn, revision and command. A guest receives only its own projection.
-  function update(restoring = false) {
+  function update(restoring = false, command = "") {
     clearTimeout(job);
     revision++;
     const s = state;
@@ -365,6 +295,7 @@ function boardGame(g) {
     const auto = !s.end && g.delay?.(s);
     const cpu = !s.end && !live && s.turn !== 0;
     allowed = s.end || auto ? [] : g.moves(s);
+    let duration = 0;
     for (let p = 0; p < (live ? count : 1); p++) {
       const frame = {
         ...g.project(s, p),
@@ -376,10 +307,14 @@ function boardGame(g) {
         end: s.end || null,
         fx: s.fx || "",
         busy: !!auto,
+        ...(game === "tavla" ? { undo: command === "undo" } : {}),
+        ...(game === "papaz-kacti" && p === s.actor && command
+          ? { drawIndex: Number(command) }
+          : {}),
         legal: p === s.turn ? allowed : [],
       };
       if (p) online.send({ revision, frame }, p);
-      else present(frame);
+      else duration = present(structuredClone(frame));
     }
     save();
     if (cpu || auto) {
@@ -396,17 +331,17 @@ function boardGame(g) {
             throw Error("Geçersiz bilgisayar hamlesi " + command);
           move(command);
         },
-        auto || g.pace || 620,
+        Math.max(auto || g.pace || 620, duration + (auto ? 145 : 180)),
       );
     }
   }
   function move(command) {
     state.fx = "move";
     g.apply(state, command);
-    update();
+    update(false, command);
   }
   function act(action) {
-    if (!v || !action) return;
+    if (!v || !action || motion.busy) return;
     if (action === "again" && v.end && seat === 0) return start(!matchOver(v));
     if (action.startsWith("@")) {
       const cmd = g.local?.(v, ui, action.slice(1), toast);
@@ -450,15 +385,19 @@ function boardGame(g) {
           state.turn === from &&
           allowed.includes(m.action)
         )
-          move(m.action);
+          motion.after(() => {
+            if (revision === m.revision) move(m.action);
+          });
       } else if (m.revision > revision && m.frame?.p === seat) {
-        try {
-          if (playableFrame(m.frame)) {
-            present(m.frame);
-            revision = m.revision;
-          }
-        } catch {
-          toast("Masa verisi okunamadı.");
+        if (playableFrame(m.frame)) {
+          revision = m.revision;
+          motion.after(() => {
+            try {
+              present(m.frame);
+            } catch {
+              toast("Masa verisi okunamadı.");
+            }
+          });
         }
       }
     },
@@ -497,15 +436,18 @@ async function init() {
     rules,
   };
   if (game === "hokey" || game === "masa-tenisi")
-    return (await import("./masa/saha.js")).mount(env);
+    return (await import("./masa/saha.js?v=3")).mount(env);
   if (game === "solitaire")
-    return (await import("./masa/klondike.js")).mount(env);
+    return (await import("./masa/klondike.js?v=3")).mount({
+      ...env,
+      motion: new SolitaireStage(table, sound),
+    });
   const module =
     game === "okey"
-      ? await import("./masa/okey.js")
+      ? await import("./masa/okey.js?v=3")
       : game.includes("tavla")
-        ? await import("./masa/tahta.js")
-        : await import("./masa/kagit.js");
+        ? await import("./masa/tahta.js?v=3")
+        : await import("./masa/kagit.js?v=3");
   const g = module.games[game];
   rules(g.rules);
   boardGame(g);

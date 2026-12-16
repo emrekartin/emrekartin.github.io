@@ -481,7 +481,8 @@
   function play(m, remote, remoteLeft) {
     var mover = state.turn;
     if (tc && !remote && running === mover && left(mover) <= 0) return flag(mover);
-    history.push({ state: state, last: lastMove, clock: { w: left("w"), b: left("b") } });
+    var animateMove = window.ekBoardMotion(boardEl, m);
+    history.push({ move: m, state: state, last: lastMove, clock: { w: left("w"), b: left("b") } });
     if (tc) {
       clock[mover] = left(mover) + tc.inc;
       if (remote && typeof remoteLeft === "number" && remoteLeft > 0) clock[mover] = remoteLeft;
@@ -498,7 +499,7 @@
     render();
     if (!over) sfx(inCheck(state, state.turn) ? "flag" : capture ? "kick" : "flip");
     if (mover !== mySide) runPremove();
-    maybeAi();
+    maybeAi(animateMove);
   }
 
   function clearPremove() {
@@ -581,16 +582,19 @@
     render();
   }
 
-  function maybeAi() {
-    if (mode !== "ai" || over || state.turn === mySide) return;
-    thinking = true;
-    render();
+  function maybeAi(animateMove) {
+    var willThink = mode === "ai" && !over && state.turn !== mySide;
+    if (willThink) { thinking = true; render(); }
+    var duration = animateMove ? animateMove() : 0;
+    if (!willThink) return;
+    var position = state;
     setTimeout(function () {
+      if (position !== state || over || mode !== "ai") return;
       var m = bestMove(state, Number(levelEl.value));
       thinking = false;
       if (m) play(m);
       else render();
-    }, 60);
+    }, Math.max(60, duration + 45));
   }
 
   function choosePromo(moves) {
@@ -677,10 +681,12 @@
     if (mode === "online" || !history.length || thinking) return;
     var steps = mode === "ai" ? (state.turn === mySide ? 2 : 1) : 1;
     stopTimer();
+    var animations = [];
     while (steps-- > 0 && history.length) {
       var k = key(state);
       seen[k] = Math.max(0, repeats(k) - 1);
       var h = history.pop();
+      animations.push(window.ekBoardMotion(boardEl, h.move, true));
       state = h.state;
       lastMove = h.last;
       clock = h.clock;
@@ -694,6 +700,7 @@
     promoEl.hidden = true;
     pendingPromo = null;
     render();
+    animations.forEach(function (animate) { animate(); });
     maybeAi();
   });
 

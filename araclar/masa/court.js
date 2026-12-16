@@ -1,4 +1,4 @@
-import { flight } from "./fizik.js";
+import { flight } from "./fizik.js?v=3";
 const blue = "#36c8ff",
   red = "#ff6172";
 function disk(c, x, y, r, fill, h = r) {
@@ -197,6 +197,46 @@ function racket(c, p, i) {
   if (p.boost) ring(c, 0, 0, 60, "#ffdc78", 4);
   c.restore();
 }
+// Effects are rendered in court coordinates, separately from the physical simulation.
+function impact(c, event, now, ice) {
+  const { x, y, kind, start, side } = event;
+  const goal = kind === "goal",
+    power = kind === "kick",
+    bounce = kind === "move";
+  const t = (now - start) / (goal ? 535 : power ? 325 : 280);
+  if (t >= 1) return false;
+  const color = goal
+    ? side
+      ? "#64e3ff"
+      : "#ff8171"
+    : power
+      ? "#ffb34a"
+      : bounce
+        ? "#ffe883"
+        : "#f4ffff";
+  c.save();
+  c.translate(x, y);
+  c.globalAlpha = (1 - t) ** 1.35;
+  if (goal && ice) {
+    c.fillStyle = color;
+    c.shadowColor = color;
+    c.shadowBlur = 28;
+    c.fillRect(150 - x, y > 350 ? 670 - y : 12 - y, 180, 18);
+  }
+  if (bounce) c.scale(1, 0.48);
+  const r = 8 + (goal ? 68 : power ? 49 : 30) * (1 - (1 - t) ** 2);
+  ring(c, 0, 0, r, color, goal ? 6 : 3);
+  if (power || goal) {
+    for (let i = 0; i < 12; i++) {
+      c.rotate(Math.PI / 6);
+      const d = r * (i % 2 ? 1.14 : 1.37);
+      line(c, [d, 0], [d + 10 * (1 - t), 0], color, 3);
+    }
+  }
+  c.restore();
+  return true;
+}
+
 export function painter(canvas, ice) {
   const c = canvas.getContext("2d");
   const background = document.createElement("canvas");
@@ -207,21 +247,66 @@ export function painter(canvas, ice) {
   if (ice) rink(bg);
   else surface(bg);
   c.scale(2, 2);
-  let trail = [];
+  let trail = [],
+    flashes = [],
+    previous = 0,
+    finishTime = 0;
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)");
   return function paint(s, id) {
     c.drawImage(background, 0, 0, 480, 700);
     const b = s.ball,
       y = id ? 700 - b.y : b.y;
     const far = s.pads[1 - id],
       near = s.pads[id];
+    const now = performance.now();
+    if (s.phase === "ready" || reduced.matches) {
+      flashes = [];
+      trail = [];
+      finishTime = 0;
+    } else if (s.events !== previous && s.contact) {
+      const pt = s.contact,
+        py = id ? 700 - pt.y : pt.y;
+      const [x, top] = ice ? [pt.x, py] : project(pt.x, py, pt.z);
+      flashes.push({
+        x,
+        y: top,
+        kind: s.sfx,
+        start: now,
+        side: s.winner === id,
+      });
+      if (s.sfx === "goal") finishTime = now;
+    }
+    previous = s.events;
+    flashes = flashes.filter((f) => impact(c, f, now, ice));
     if (s.phase !== "play") trail = [];
+    if (s.phase === "break" || s.phase === "over") {
+      const t = (now - finishTime) / 350;
+      if (finishTime && t < 1 && s.winner != null) {
+        c.save();
+        c.globalAlpha = 1 - t * t;
+        if (ice) {
+          disk(c, b.x, y + (y > 350 ? 1 : -1) * t * 36, 15, "#112439");
+        } else {
+          const end = project(b.x, y, b.z),
+            dir = b.p === id ? -1 : 1;
+          disk(
+            c,
+            end[0] + t * (b.end - b.from) * 0.19,
+            end[1] + dir * t * 82 + 35 * t * t,
+            8 + y * 0.006,
+            "#ffcc69",
+          );
+        }
+        c.restore();
+      }
+    }
     if (ice) {
       for (const [i, p] of [near, far].entries())
         mallet(c, { ...p, y: id ? 700 - p.y : p.y }, i);
       if (s.phase === "over" || s.phase === "break") return;
       for (const [i, [x, y]] of trail.entries())
         disk(c, x, y, i * 1.7, "#13516a19");
-      trail.push([b.x, y]);
+      if (!reduced.matches) trail.push([b.x, y]);
       if (trail.length > 8) trail.shift();
       disk(c, b.x, y + 3, 16, "#1f304655");
       disk(
@@ -246,7 +331,7 @@ export function painter(canvas, ice) {
         disk(c, x, base, size * 1.1, "#07203977", 5);
         for (const [i, [x, y]] of trail.entries())
           disk(c, x, y, i * 1.55, b.power ? "#ff823d77" : "#ffdc792e");
-        trail.push([x, top]);
+        if (!reduced.matches) trail.push([x, top]);
         if (trail.length > 6) trail.shift();
         disk(
           c,

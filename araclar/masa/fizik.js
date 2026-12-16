@@ -37,6 +37,9 @@ export function match(ice) {
 function effect(s, id) {
   s.events++;
   s.sfx = id;
+  // Keep the contact point fixed even if the next network frame is several steps later.
+  const { x, y, z } = s.ball;
+  s.contact = { x, y, z };
 }
 export function serve(s) {
   s.phase = "play";

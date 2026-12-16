@@ -13,7 +13,7 @@ import {
   bar,
   primary,
   note,
-} from "./shared.js";
+} from "./shared.js?v=3";
 const index = (c) => (rank(c) + 1) % 13;
 export function deal() {
   const d = deck(),
@@ -89,7 +89,7 @@ export function mount({
   rules,
   reset,
   drag,
-  sound,
+  motion,
   toast,
   confirmNew,
 }) {
@@ -130,7 +130,8 @@ export function mount({
     }
   }, 1000);
   window.addEventListener("pagehide", save);
-  function render() {
+  function render(action, cue) {
+    motion.capture();
     clock();
     const done = progress(s) === 52;
     $("undo").disabled = busy || !history.length;
@@ -222,6 +223,7 @@ export function mount({
           ? bar(primary("Otomatik topla", "auto"))
           : note("Boş sütuna yalnızca papaz gelir."));
     save();
+    motion.play(action, busy, done, cue);
   }
   function remember() {
     history.push(structuredClone(s));
@@ -236,8 +238,7 @@ export function mount({
     }
     remember();
     transfer(s, p, i, to);
-    sound(progress(s) === 52 ? "win" : to >= 7 ? "match" : "move");
-    render();
+    render("move", progress(s) === 52 ? "win" : to >= 7 ? "match" : "move");
     return true;
   }
   function auto() {
@@ -252,16 +253,17 @@ export function mount({
     move(a.p, a.i, a.to);
     if (progress(s) === 52) {
       busy = false;
-      render();
-    } else job = setTimeout(auto, 155);
+      $("undo").disabled = false;
+    } else job = setTimeout(() => motion.after(auto), 205);
   }
   function fresh() {
     clearTimeout(job);
+    motion.finish(true);
     busy = false;
     s = deal();
     sel = hint = null;
     history = [];
-    render();
+    render("deal", "flip");
   }
   reset.onclick = () =>
     s.moves && progress(s) < 52 ? confirmNew(fresh) : fresh();
@@ -271,8 +273,7 @@ export function mount({
     s = history.pop();
     s.seconds = seconds;
     sel = hint = null;
-    render();
-    sound("turn");
+    render("undo", "turn");
   };
   $("hint").onclick = () => {
     sel = null;
@@ -300,7 +301,7 @@ export function mount({
   });
   table.onclick = (e) => {
     const k = e.target.closest("[data-act]")?.dataset.act;
-    if (!k || busy) return;
+    if (!k || busy || motion.busy) return;
     if (k === "new") return fresh();
     if (k === "auto") return auto();
     const piles = s.piles;
@@ -308,8 +309,7 @@ export function mount({
       remember();
       if (piles[11].length) piles[12].push(piles[11].pop());
       else piles[11].push(...piles[12].splice(0).reverse());
-      sound("flip");
-      render();
+      render(piles[12].length ? "draw" : "recycle", "flip");
       return;
     }
     hint = null;
@@ -326,5 +326,5 @@ export function mount({
     } else sel = { p, i };
     render();
   };
-  render();
+  render(s.moves ? null : "deal");
 }

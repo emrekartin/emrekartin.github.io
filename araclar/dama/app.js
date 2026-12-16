@@ -249,7 +249,8 @@
 
   function play(m, remote) {
     var mover = state.turn;
-    history.push({ state: state, last: lastMove });
+    var animateMove = window.ekBoardMotion(boardEl, m);
+    history.push({ move: m, state: state, last: lastMove });
     var wasKing = isKing(state.b[m.from]);
     state = make(state, m);
     lastMove = m;
@@ -259,7 +260,7 @@
     sfx(!wasKing && isKing(state.b[m.to]) ? "match" : m.caps.length ? "kick" : "flip");
     render();
     if (mover !== mySide) runPremove();
-    maybeAi();
+    maybeAi(animateMove);
   }
 
   function clearPremove() {
@@ -357,16 +358,19 @@
     render();
   }
 
-  function maybeAi() {
-    if (mode !== "ai" || over || state.turn === mySide) return;
-    thinking = true;
-    render();
+  function maybeAi(animateMove) {
+    var willThink = mode === "ai" && !over && state.turn !== mySide;
+    if (willThink) { thinking = true; render(); }
+    var duration = animateMove ? animateMove() : 0;
+    if (!willThink) return;
+    var position = state;
     setTimeout(function () {
+      if (position !== state || over || mode !== "ai") return;
       var m = bestMove(state, Number(levelEl.value));
       thinking = false;
       if (m) play(m);
       else render();
-    }, 250);
+    }, Math.max(250, duration + 45));
   }
 
   boardEl.addEventListener("click", function (e) {
@@ -433,8 +437,10 @@
   undoEl.addEventListener("click", function () {
     if (mode === "online" || !history.length || thinking) return;
     var steps = mode === "ai" ? (state.turn === mySide ? 2 : 1) : 1;
+    var animations = [];
     while (steps-- > 0 && history.length) {
       var h = history.pop();
+      animations.push(window.ekBoardMotion(boardEl, h.move, true));
       state = h.state;
       lastMove = h.last;
     }
@@ -443,6 +449,7 @@
     targets = [];
     clearPremove();
     render();
+    animations.forEach(function (animate) { animate(); });
     maybeAi();
   });
 
