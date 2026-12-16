@@ -174,7 +174,7 @@ const pisti = {
         : v.capture != null
           ? v.names[v.capture] + " · " + v.log
           : v.legal.length
-            ? "Oynayacağın kartı seç."
+            ? "Karta dokun veya ortaya sürükle."
             : v.busy
               ? "Yeni kartlar dağıtılıyor."
               : "Kart seçiyor…",
@@ -239,7 +239,7 @@ const papaz = {
       v.end
         ? result(v)
         : v.legal.length
-          ? "Üst sıradan bir kart çek."
+          ? "Üstten bir kart seç veya eline sürükle."
           : "Rakip elinden kart çekiyor.",
       lane(
         seat(v, q, h[q].length + " kart"),
@@ -428,7 +428,7 @@ const batak = {
               ? "Kaç el alırsın?"
               : "Hedefler belirleniyor."
             : v.legal.length
-              ? "Aydınlık kartlardan birini oyna."
+              ? "Aydınlık kartı seç veya ortaya sürükle."
               : "Kart oynuyor…",
       lane(
         tag("Koz ♠ " + (v.trump ? "açık" : "kapalı")),
@@ -621,6 +621,29 @@ const poker = {
       active = v.legal.length,
       change = v.phase === 1 && active,
       mask = u.mask || 0;
+    const selected = (i) => Boolean(mask & (1 << i));
+    const exchange =
+      change && mask
+        ? '<div class="exchange">' +
+          v.h.map((c, i) => (selected(i) ? card(c, "@" + i) : "")).join("") +
+          "</div>"
+        : "";
+    const mine = change
+      ? '<div class="hand mine" style="--n:5">' +
+        v.h
+          .map((c, i) =>
+            selected(i)
+              ? btn(
+                  "↶",
+                  "@" + i,
+                  "playing swap-slot",
+                  'aria-label="' + face(c) + ' kartını geri al"',
+                )
+              : card(c, "@" + i, "", 'data-index="' + i + '"'),
+          )
+          .join("") +
+        "</div>"
+      : hand(v.h, undefined, "mine");
     const label =
       v.fold != null
         ? v.names[v.fold] + " · Pas"
@@ -632,7 +655,9 @@ const poker = {
       v.end
         ? result(v)
         : change
-          ? "Değiştireceğin kartları işaretle."
+          ? mask
+            ? "Onayla veya kartı eline geri sürükle."
+            : "Kartı seç veya ortaya sürükle."
           : v.phase === 1
             ? "Kart değişimi"
             : v.phase
@@ -643,15 +668,11 @@ const poker = {
         '<div class="pot"><b><i></i>Orta · ' +
         sum(v.bets) +
         "</b>" +
-        note(label) +
+        (exchange ||
+          note(change ? "Değişecek kartları buraya bırak." : label)) +
         "</div>" +
         lane(seat(v, p, pokerScore(v.h).name), tag(v.bets[p] + " puan")) +
-        hand(
-          v.h,
-          (c, i) => (change ? "@" + i : null),
-          "mine",
-          (c, i) => (mask & (1 << i) ? "lift" : ""),
-        ),
+        mine,
       !active
         ? ""
         : change
@@ -770,12 +791,15 @@ const blackjack = {
       : v.busy
         ? "Krupiye kartlarını açıyor."
         : v.legal.length
-          ? "Kart al veya dur."
+          ? "Desteden eline kart sürükle veya dur."
           : "Rakip karar veriyor.";
     return panel(
       v,
       message,
-      '<div class="dealer">' +
+      (v.legal.length
+        ? '<div class="shoe">' + card(-1, has(v, "hit")) + "Deste</div>"
+        : "") +
+        '<div class="dealer">' +
         tag(
           "Krupiye · " +
             (d.includes(-1) ? value(d.slice(0, 1)) + " + ?" : value(d)),

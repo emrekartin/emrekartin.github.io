@@ -338,3 +338,58 @@ test("Saha · temas noktası top ilerlediğinde yer değiştirmez", () => {
     assert.equal(s.sfx, "goal");
   }
 });
+
+test("Okey · yeni taş seçilen boşluğa gider, dolu yuvaya çekilmez", () => {
+  for (const command of ["draw", "take"]) {
+    const g = tiles.okey,
+      s = g.deal(1),
+      u = {};
+    g.apply(s, g.moves(s)[0]);
+    const p = s.turn;
+    const v = { ...g.project(s, p), legal: g.moves(s) };
+    g.reconcile(v, u);
+    const occupied = u.order.findIndex((id) => id != null);
+    const free = u.order.lastIndexOf(null);
+    assert.equal(
+      g.local(v, u, "receive:" + command + ":" + occupied),
+      undefined,
+    );
+    assert.equal(u.receive, undefined);
+    assert.equal(g.local(v, u, "receive:" + command + ":" + free), command);
+    g.apply(s, command);
+    const next = g.project(s, p);
+    g.reconcile(next, u, v);
+    assert.equal(u.order[free], next.h.at(-1));
+    assert.equal(u.receive, undefined);
+    assert.equal(new Set(u.order.filter((id) => id != null)).size, 15);
+  }
+});
+test("Poker · masaya bırakılan kartlar onaydan önce geri alınabilir", () => {
+  const g = cards.poker,
+    s = g.deal(1),
+    u = {};
+  g.apply(s, "check");
+  g.apply(s, "check");
+  const v = {
+    ...g.project(s, 0),
+    legal: g.moves(s),
+    names: ["Sen", "Ece"],
+    p: 0,
+    turn: 0,
+    round: 1,
+    total: [0, 0],
+  };
+  const before = s.hands[0].slice();
+  g.local(v, u, "0");
+  g.local(v, u, "3");
+  assert.match(g.view(v, u), /class="exchange"/);
+  assert.equal(u.mask, 9);
+  g.local(v, u, "0");
+  assert.equal(u.mask, 8);
+  assert.deepEqual(s.hands[0], before);
+  g.apply(s, "swap" + u.mask);
+  assert.deepEqual(
+    s.hands[0].filter((c, i) => c !== before[i]),
+    [s.hands[0][3]],
+  );
+});

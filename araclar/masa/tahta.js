@@ -389,7 +389,7 @@ const race = {
       : !v.legal.length
         ? "Rakip oynuyor."
         : v.dice.length
-          ? "Oynayacağın zarı seç."
+          ? "Zarı haneye sürükle veya seç."
           : "Önce aç, sonra topla.";
     return panel(
       v,

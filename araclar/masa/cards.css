@@ -251,7 +251,7 @@
   gap: 10px;
   color: #ffe9bf;
 }
-.pot i {
+.pot > b > i {
   display: inline-block;
   width: 27px;
   height: 27px;

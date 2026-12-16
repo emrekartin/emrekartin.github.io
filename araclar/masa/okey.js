@@ -260,7 +260,10 @@ const okey = {
     );
     for (const id of v.h)
       if (!u.order.includes(id)) {
-        u.order[u.order.indexOf(null)] = id;
+        const target =
+          u.order[u.receive] === null ? u.receive : u.order.indexOf(null);
+        u.order[target] = id;
+        delete u.receive;
         u.drawn = id;
         u.chosen = null;
       }
@@ -275,6 +278,17 @@ const okey = {
     }
     u.drawn = null;
     const [type, x, y] = k.split(":");
+    if (type === "receive") {
+      if (
+        (x === "draw" || x === "take") &&
+        v.legal.includes(x) &&
+        u.order[+y] === null
+      ) {
+        u.receive = +y;
+        return x;
+      }
+      return;
+    }
     let a = type === "drop" ? +x : u.order.indexOf(u.chosen),
       b = type === "drop" ? +y : +x;
     if (type === "drop" && y === "discard") {
@@ -345,10 +359,10 @@ const okey = {
       : !v.legal.length
         ? "Hamle bekleniyor."
         : can("draw")
-          ? "Soldan al veya desteden çek."
+          ? "Istakaya taş sürükle veya çek."
           : u.chosen != null
             ? "Yerini değiştir veya taşı at."
-            : "Atacağın taşı seç.";
+            : "Taşı seç veya atma alanına sürükle.";
     const action = can("draw")
       ? bar(btn("Soldan al", can("take")), primary("Desteden çek", "draw"))
       : v.legal.length
@@ -375,15 +389,15 @@ const okey = {
       msg,
       table +
         '<div class="my-discard" data-slot="discard">' +
-        "<small>Son attığın</small>" +
+        "<small>" +
+        (h.length === 15 ? "Buraya at" : "Son attığın") +
+        "</small>" +
         tile(
           d[p],
           w,
           null,
           "",
-          'data-discard="' +
-            p +
-            '" aria-description="Attığın son taş"',
+          'data-discard="' + p + '" aria-description="Attığın son taş"',
         ) +
         note(
           v.actor === v.p

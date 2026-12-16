@@ -182,7 +182,7 @@ export function mount({
       );
     }
     const stock = h[11].length
-      ? card(-1, "draw") + tag(h[11].length)
+      ? card(-1, "draw", "", "data-grab=draw") + tag(h[11].length)
       : btn(
           "↻",
           h[12].length ? "draw" : null,
@@ -193,7 +193,7 @@ export function mount({
       '<div class="sol-grid"><div class="source">' +
       stock +
       "</div>" +
-      (h[12].length ? pile(12) : '<div class="column"></div>') +
+      (h[12].length ? pile(12) : '<div class="column" data-slot="12"></div>') +
       "<div></div>" +
       seq(4)
         .map((i) => pile(i + 7))
@@ -296,22 +296,40 @@ export function mount({
         (a.to >= 7 ? signs[a.to - 7] + " yuvası" : a.to + 1 + ". sütun"),
     );
   };
-  drag((from, to) => {
-    if (!busy) move(...from.split(":").map(Number), +to);
-  });
+  function draw() {
+    const piles = s.piles;
+    remember();
+    if (piles[11].length) piles[12].push(piles[11].pop());
+    else piles[11].push(...piles[12].splice(0).reverse());
+    render(piles[12].length ? "draw" : "recycle", "flip");
+  }
+  drag(
+    table,
+    motion,
+    (source) => {
+      if (busy) return;
+      const options = new Map();
+      const key = source.dataset.grab;
+      const [p, i] = key.split(":").map(Number);
+      for (const dst of table.querySelectorAll(".column[data-slot]")) {
+        const to = +dst.dataset.slot;
+        if (key === "draw" ? to === 12 : accepts(s, p, i, to))
+          options.set(dst, to);
+      }
+      return options;
+    },
+    (to, source) => {
+      if (source.dataset.grab === "draw") draw();
+      else move(...source.dataset.grab.split(":").map(Number), to);
+    },
+  );
   table.onclick = (e) => {
     const k = e.target.closest("[data-act]")?.dataset.act;
     if (!k || busy || motion.busy) return;
     if (k === "new") return fresh();
     if (k === "auto") return auto();
     const piles = s.piles;
-    if (k === "draw") {
-      remember();
-      if (piles[11].length) piles[12].push(piles[11].pop());
-      else piles[11].push(...piles[12].splice(0).reverse());
-      render(piles[12].length ? "draw" : "recycle", "flip");
-      return;
-    }
+    if (k === "draw") return draw();
     hint = null;
     const [p, i] = k.split(":").map(Number);
     if (sel && accepts(s, sel.p, sel.i, p)) return move(sel.p, sel.i, p);

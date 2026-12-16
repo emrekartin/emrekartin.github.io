@@ -151,7 +151,7 @@
 
   // ---- oyun ----
   var state, history, selected = -1, targets = [], lastMove = null, over = false, thinking = false;
-  var preSel = -1, preTargets = [], premove = null, drag = null, suppressClick = false;
+  var preSel = -1, preTargets = [], premove = null, released = null;
   var mode = "ai", mySide = "w", online = null;
 
   function sfx(name) {
@@ -206,7 +206,6 @@
       if (myTurn() && mustTake.indexOf(sq) >= 0 && sq !== selected) btn.classList.add("must");
       if (targets.some(function (m) { return m.to === sq; }) || preTargets.indexOf(sq) >= 0) btn.classList.add("dot");
       if (premove && (sq === premove.from || sq === premove.to)) btn.classList.add("pre");
-      if (drag && drag.moved && sq === drag.from) btn.classList.add("lifted");
       boardEl.appendChild(btn);
     }
     undoEl.disabled = mode === "online" || !history.length || thinking;
@@ -249,7 +248,7 @@
 
   function play(m, remote) {
     var mover = state.turn;
-    var animateMove = window.ekBoardMotion(boardEl, m);
+    var animateMove = window.ekBoardMotion(boardEl, m, false, released);
     history.push({ move: m, state: state, last: lastMove });
     var wasKing = isKing(state.b[m.from]);
     state = make(state, m);
@@ -374,7 +373,6 @@
   }
 
   boardEl.addEventListener("click", function (e) {
-    if (suppressClick) return;
     var btn = e.target.closest("button");
     if (btn) tap(Number(btn.dataset.sq));
   });
@@ -386,53 +384,22 @@
     render();
   });
 
-  boardEl.addEventListener("pointerdown", function (e) {
-    var btn = e.target.closest("button");
-    if (!btn || e.button > 0) return;
-    var sq = Number(btn.dataset.sq), who = controlled();
-    if (!who || side(state.b[sq]) !== who) return;
-    drag = { from: sq, x: e.clientX, y: e.clientY, moved: false, ghost: null };
-  });
-
-  document.addEventListener("pointermove", function (e) {
-    if (!drag) return;
-    if (!drag.moved) {
-      if (Math.abs(e.clientX - drag.x) + Math.abs(e.clientY - drag.y) < 6) return;
-      drag.moved = true;
-      var from = drag.from;
+  window.ekBoardDrag(boardEl, {
+    position: function () { return state; },
+    canLift: function (sq) {
+      var who = controlled();
+      return who && state.b[sq] && side(state.b[sq]) === who;
+    },
+    select: function (from) {
       var mine = controlled() === state.turn && !thinking;
       if (mine ? selected !== from : preSel !== from) tap(from);
-      if (mine && selected !== from) { drag = null; return; }
-      var cell = boardEl.querySelector('[data-sq="' + from + '"]');
-      var ghost = document.createElement("span");
-      ghost.className = "drag-ghost";
-      ghost.appendChild(cell.querySelector(".disc").cloneNode(true));
-      ghost.style.width = ghost.style.height = cell.offsetWidth + "px";
-      document.body.appendChild(ghost);
-      drag.ghost = ghost;
-      render();
+      return mine ? targets.map(function (m) { return m.to; }) : preTargets;
+    },
+    drop: function (to, point) {
+      released = point;
+      try { tap(to); } finally { released = null; }
     }
-    e.preventDefault();
-    drag.ghost.style.transform = "translate(" + (e.clientX - drag.ghost.offsetWidth / 2) + "px," + (e.clientY - drag.ghost.offsetHeight / 2) + "px)";
   });
-
-  function endDrag(e) {
-    if (!drag) return;
-    var d = drag;
-    drag = null;
-    if (!d.moved) return;
-    d.ghost.remove();
-    suppressClick = true;
-    setTimeout(function () { suppressClick = false; }, 0);
-    var el = e && document.elementFromPoint(e.clientX, e.clientY);
-    var btn = el && el.closest("#d-board button");
-    var to = btn ? Number(btn.dataset.sq) : -1;
-    if (to >= 0 && to !== d.from) tap(to);
-    else render();
-  }
-
-  document.addEventListener("pointerup", endDrag);
-  document.addEventListener("pointercancel", function () { endDrag(null); });
 
   undoEl.addEventListener("click", function () {
     if (mode === "online" || !history.length || thinking) return;

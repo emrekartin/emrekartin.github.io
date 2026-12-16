@@ -53,11 +53,14 @@ export class Stage {
   }
   finish(cancel = false) {
     this.clean();
-    if (cancel) this.pending = [];
-    else while (!this.busy && this.pending.length) this.pending.shift()();
+    if (cancel) {
+      this.releaseDrag?.();
+      this.pending = [];
+    } else while (!this.busy && this.pending.length) this.pending.shift()();
   }
   // Keep the previous, already projected view. No private deck or opponent hand is needed.
   capture() {
+    const dropped = this.releaseDrag?.();
     this.clean();
     this.enabled = !reduced.matches && !document.hidden && !!this.table.animate;
     this.before = document.createElement("div");
@@ -67,6 +70,18 @@ export class Stage {
     const root = this.table.getBoundingClientRect();
     for (const el of this.table.querySelectorAll(measured))
       this.coords.set(el, bounds(el, root));
+    // On the dragging player's screen continue at the release point. Spectators
+    // and the opponent still see the entire path from the original hand.
+    if (dropped)
+      for (const [node, pos] of dropped) {
+        const r = this.coords.get(node) || bounds(node, root);
+        this.coords.set(node, {
+          ...r,
+          x: pos.x - root.left,
+          y: pos.y - root.top,
+          dropped: true,
+        });
+      }
     this.before.append(...this.table.childNodes);
   }
   old(s) {
@@ -175,6 +190,10 @@ export class Stage {
       b = this.rect(dest),
       r = this.rect(model);
     if (!a || !b || !r.w || !r.h) return;
+    if (a.dropped) {
+      arc = Math.min(arc, 5);
+      tilt = 0;
+    }
     if (land && dest.nodeType) this.wait(dest, delay + ms);
     const size = startScale ?? (a.w ? Math.min(1.25, a.w / r.w) : 1);
     const path = (front) => {
@@ -673,7 +692,9 @@ export class GameStage extends Stage {
       for (const el of all(this.table, cards)) this.wait(el, 1500);
       ms = 565;
     } else if (old.phase === 1) {
-      const prev = all(this.before, cards);
+      const prev = mine
+        ? old.h.map((c) => this.old(piece("card" + c)))
+        : all(this.before, cards);
       const next = all(this.table, cards);
       this.caption(
         v.names[p],
@@ -712,7 +733,18 @@ export class GameStage extends Stage {
         amount ? v.log : mine ? "Bekledin." : "Bekledi.",
       );
       if (amount) {
-        this.fly(chip, src, chip, { land: false, ms: 350, startScale: 1.15 });
+        const bet =
+          mine &&
+          this.old(
+            v.bets[p] > v.bets[1 - p]
+              ? '[data-act="raise"]'
+              : '[data-act="call"]',
+          );
+        this.fly(chip, bet && this.coords.get(bet)?.dropped ? bet : src, chip, {
+          land: false,
+          ms: 350,
+          startScale: 1.15,
+        });
         this.hold(pot, this.old(".pot b"), 345);
         this.pulse(pot, 355);
         this.badge(src, "−" + amount, 0);
@@ -756,7 +788,7 @@ export class GameStage extends Stage {
     if (dealer || hit) {
       const hand = dealer ? ".dealer" : p === v.p ? ".mine" : ".rival";
       const dest = this.now(hand + " .playing:last-child");
-      const src = {
+      const src = (!dealer && p === v.p && this.old(".shoe .playing")) || {
         ...this.rect(dest),
         x: this.table.clientWidth * 0.88,
         y: this.rect(this.now(".surface")).y - 26,

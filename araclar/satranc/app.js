@@ -268,7 +268,7 @@
 
   // ---- oyun durumu ----
   var state, history, seen, selected = -1, targets = [], lastMove = null, over = false, thinking = false, pendingPromo = null;
-  var preSel = -1, preTargets = [], premove = null, drag = null, suppressClick = false;
+  var preSel = -1, preTargets = [], premove = null, released = null;
   var mode = "ai", mySide = "w", online = null;
   var tc = null, clock = { w: 0, b: 0 }, running = "", tickFrom = 0, timer = 0, flagged = "";
 
@@ -406,7 +406,6 @@
       if (targets.some(function (m) { return m.to === sq; })) btn.classList.add(p || targets.some(function (m) { return m.to === sq && m.ep; }) ? "hit" : "dot");
       if (preTargets.indexOf(sq) >= 0) btn.classList.add(p ? "hit" : "dot");
       if (premove && (sq === premove.from || sq === premove.to)) btn.classList.add("pre");
-      if (drag && drag.moved && sq === drag.from) btn.classList.add("lifted");
       if ((flipped() ? i % 8 === 0 : c === 0)) btn.dataset.rank = rank;
       if ((flipped() ? i >= 56 : r === 7)) btn.dataset.file = file;
       boardEl.appendChild(btn);
@@ -481,7 +480,7 @@
   function play(m, remote, remoteLeft) {
     var mover = state.turn;
     if (tc && !remote && running === mover && left(mover) <= 0) return flag(mover);
-    var animateMove = window.ekBoardMotion(boardEl, m);
+    var animateMove = window.ekBoardMotion(boardEl, m, false, released);
     history.push({ move: m, state: state, last: lastMove, clock: { w: left("w"), b: left("b") } });
     if (tc) {
       clock[mover] = left(mover) + tc.inc;
@@ -617,7 +616,6 @@
   }
 
   boardEl.addEventListener("click", function (e) {
-    if (suppressClick) return;
     var btn = e.target.closest("button");
     if (btn) tap(Number(btn.dataset.sq));
   });
@@ -629,53 +627,22 @@
     render();
   });
 
-  boardEl.addEventListener("pointerdown", function (e) {
-    var btn = e.target.closest("button");
-    if (!btn || e.button > 0) return;
-    var sq = Number(btn.dataset.sq), side = controlled(), p = state.b[sq];
-    if (!side || !p || color(p) !== side) return;
-    drag = { from: sq, x: e.clientX, y: e.clientY, moved: false, ghost: null };
-  });
-
-  document.addEventListener("pointermove", function (e) {
-    if (!drag) return;
-    if (!drag.moved) {
-      if (Math.abs(e.clientX - drag.x) + Math.abs(e.clientY - drag.y) < 6) return;
-      drag.moved = true;
-      var from = drag.from;
+  window.ekBoardDrag(boardEl, {
+    position: function () { return state; },
+    canLift: function (sq) {
+      var who = controlled();
+      return who && state.b[sq] && color(state.b[sq]) === who;
+    },
+    select: function (from) {
       var mine = controlled() === state.turn && !thinking;
       if (mine ? selected !== from : preSel !== from) tap(from);
-      var cell = boardEl.querySelector('[data-sq="' + from + '"]');
-      var ghost = document.createElement("span");
-      ghost.className = "drag-ghost " + (color(state.b[from]) === "w" ? "pw" : "pb");
-      ghost.textContent = GLYPH[state.b[from].toLowerCase()];
-      ghost.style.fontSize = getComputedStyle(cell).fontSize;
-      ghost.style.width = ghost.style.height = cell.offsetWidth + "px";
-      document.body.appendChild(ghost);
-      drag.ghost = ghost;
-      render();
+      return mine ? targets.map(function (m) { return m.to; }) : preTargets;
+    },
+    drop: function (to, point) {
+      released = point;
+      try { tap(to); } finally { released = null; }
     }
-    e.preventDefault();
-    drag.ghost.style.transform = "translate(" + (e.clientX - drag.ghost.offsetWidth / 2) + "px," + (e.clientY - drag.ghost.offsetHeight / 2) + "px)";
   });
-
-  function endDrag(e) {
-    if (!drag) return;
-    var d = drag;
-    drag = null;
-    if (!d.moved) return;
-    d.ghost.remove();
-    suppressClick = true;
-    setTimeout(function () { suppressClick = false; }, 0);
-    var el = e && document.elementFromPoint(e.clientX, e.clientY);
-    var btn = el && el.closest("#c-board button");
-    var to = btn ? Number(btn.dataset.sq) : -1;
-    if (to >= 0 && to !== d.from) tap(to);
-    else render();
-  }
-
-  document.addEventListener("pointerup", endDrag);
-  document.addEventListener("pointercancel", function () { endDrag(null); });
 
   undoEl.addEventListener("click", function () {
     if (mode === "online" || !history.length || thinking) return;

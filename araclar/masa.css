@@ -1,5 +1,5 @@
 @import url("./masa/board.css");
-@import url("./masa/cards.css");
+@import url("./masa/cards.css?v=4");
 * {
   box-sizing: border-box;
 }
@@ -441,17 +441,105 @@ dialog form {
   font-size: 14px;
   border: 1px solid var(--line);
 }
-.dragging {
-  position: fixed !important;
-  transform: translate(-50%, -65%) rotate(-6deg) !important;
-  opacity: 0.93 !important;
-  pointer-events: none;
-  z-index: 99 !important;
-  box-shadow: 0 8px 18px #0007 !important;
+#table [data-grab] {
+  cursor: grab;
+  touch-action: none;
+  -webkit-touch-callout: none;
+  -webkit-user-drag: none;
 }
-.drop-here {
-  outline: 3px solid var(--jade) !important;
+#table[data-dragging],
+#table[data-dragging] * {
+  cursor: grabbing;
+}
+#table .in-hand {
+  opacity: 0.2;
+}
+.drag-stack {
+  position: fixed;
+  z-index: 999;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+  will-change: transform;
+  filter: drop-shadow(0 8px 9px #00192966);
+}
+.drag-stack .drag-copy {
+  position: absolute;
+  margin: 0;
+  pointer-events: none;
+  transition: none;
+  animation: none;
+  translate: none;
+  transform: none;
+  min-height: 0;
+}
+.drag-stack .tile.closed {
+  border: 3px solid ivory;
+  background: linear-gradient(130deg, #ede1be, #b39660);
+}
+#table .drop-option {
+  outline: 2px dashed var(--jade);
+  outline-offset: -2px;
+  background-color: #81ffe423;
+}
+#table .drop-here {
+  outline: 3px solid var(--gold);
   outline-offset: -3px;
+  background-color: #ffda8c47;
+  box-shadow:
+    inset 0 0 0 2px #13252375,
+    0 0 12px #ffdd7759;
+}
+#table .hand.drop-option,
+#table .drawn.drop-option,
+#table .seatline.drop-option,
+#table .pot.drop-option {
+  border-radius: 14px;
+  outline-offset: 4px;
+}
+#table .my-discard.drop-option,
+#table .middle.drop-option {
+  border-radius: 14px;
+  outline-offset: -2px;
+}
+#table .rack .tile.drop-option:not(.space):not(.drop-here) {
+  outline: 1px solid #a2ffe891;
+}
+.pot .exchange {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  padding: 12px 0 7px;
+  --cw: clamp(33px, 9vw, 46px);
+}
+.playing.swap-slot {
+  background: #10162938;
+  box-shadow: none;
+  border: 1px dashed #ffdc91ad;
+  color: var(--gold);
+  font:
+    22px Georgia,
+    serif;
+}
+.shoe {
+  position: absolute;
+  right: 6%;
+  top: 22px;
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: #ffefce;
+}
+.shoe .reverse {
+  --cw: clamp(33px, 7vw, 55px);
+  box-shadow:
+    inset 0 0 0 3px ivory,
+    0 3px #d8e5ed,
+    0 6px #164e80,
+    0 8px 5px #050e2399;
 }
 @keyframes slide-in {
   from {

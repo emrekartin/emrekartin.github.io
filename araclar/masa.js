@@ -1,4 +1,5 @@
-import { GameStage, SolitaireStage } from "./masa/hareket.js?v=3";
+import { drag, boardDrops } from "./masa/surukle.js?v=4";
+import { GameStage, SolitaireStage } from "./masa/hareket.js?v=4";
 import { seq, points, primary } from "./masa/shared.js?v=3";
 const $ = (id) => document.getElementById(id),
   table = $("table"),
@@ -51,72 +52,6 @@ function confirmNew(fn) {
     if (restart.returnValue === "yes") fn();
   };
   restart.showModal();
-}
-function drag(drop) {
-  let drag,
-    ghost,
-    over,
-    suppress = false;
-  function clear() {
-    drag = null;
-    over?.classList.remove("drop-here");
-    over = null;
-    ghost?.remove();
-    ghost = null;
-  }
-  const hit = (e) =>
-    document.elementFromPoint(e.clientX, e.clientY)?.closest("[data-slot]");
-  table.addEventListener("pointerdown", (e) => {
-    const el = e.target.closest("[data-grab]");
-    if (
-      table.hasAttribute("data-moving") ||
-      !el ||
-      e.button !== 0 ||
-      !e.isPrimary
-    )
-      return;
-    drag = { el, x: e.clientX, y: e.clientY, id: e.pointerId };
-  });
-  table.addEventListener("pointermove", (e) => {
-    if (!drag || drag.id !== e.pointerId) return;
-    if (!ghost) {
-      if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 7) return;
-      const el = drag.el;
-      ghost = (el.querySelector(".man:last-child") || el).cloneNode(true);
-      const rect = (
-        el.querySelector(".man:last-child") || el
-      ).getBoundingClientRect();
-      ghost.classList.add("dragging");
-      ghost.style.width = rect.width + "px";
-      ghost.style.height = rect.height + "px";
-      table.append(ghost);
-      table.setPointerCapture(e.pointerId);
-    }
-    ghost.style.left = e.clientX + "px";
-    ghost.style.top = e.clientY + "px";
-    over?.classList.remove("drop-here");
-    over = hit(e);
-    over?.classList.add("drop-here");
-  });
-  table.addEventListener("pointerup", (e) => {
-    if (!drag || drag.id !== e.pointerId) return;
-    const dest = hit(e),
-      source = drag.el;
-    if (ghost) {
-      suppress = true;
-      setTimeout(() => (suppress = false), 0);
-      if (dest) drop(source.dataset.grab, dest.dataset.slot);
-    }
-    clear();
-  });
-  table.addEventListener("pointercancel", clear);
-  table.addEventListener(
-    "click",
-    (e) => {
-      if (suppress) e.stopImmediatePropagation();
-    },
-    true,
-  );
 }
 function playableFrame(x) {
   // Numeric game state and plain text only. Network values never supply HTML.
@@ -215,6 +150,7 @@ function boardGame(g) {
     seq(count).map((i) =>
       live ? "Oyuncu " + (i + 1) : ["Sen", "Ece", "Can", "Ada"][i],
     );
+  let targets;
   function render(old) {
     if (!v) return;
     const focused = document.activeElement?.matches(":focus-visible")
@@ -251,6 +187,7 @@ function boardGame(g) {
       : "";
     motion.capture();
     table.innerHTML = g.view(v, ui) + (v.end ? result : progress());
+    targets = boardDrops(table, game, v, ui);
     const duration = motion.play(game, old, v);
     if (focused && CSS.escape)
       table
@@ -356,7 +293,7 @@ function boardGame(g) {
     else online.send({ revision, action });
   }
   table.onclick = (e) => act(e.target.closest("[data-act]")?.dataset.act);
-  drag((from, to) => act("@drop:" + from + ":" + to));
+  drag(table, motion, (el) => targets(el), act);
   reset.onclick = () => (v?.end ? start() : confirmNew(() => start()));
   online = window.ekOnline({
     game: "v2-" + game,
@@ -438,16 +375,16 @@ async function init() {
   if (game === "hokey" || game === "masa-tenisi")
     return (await import("./masa/saha.js?v=3")).mount(env);
   if (game === "solitaire")
-    return (await import("./masa/klondike.js?v=3")).mount({
+    return (await import("./masa/klondike.js?v=4")).mount({
       ...env,
       motion: new SolitaireStage(table, sound),
     });
   const module =
     game === "okey"
-      ? await import("./masa/okey.js?v=3")
+      ? await import("./masa/okey.js?v=4")
       : game.includes("tavla")
-        ? await import("./masa/tahta.js?v=3")
-        : await import("./masa/kagit.js?v=3");
+        ? await import("./masa/tahta.js?v=4")
+        : await import("./masa/kagit.js?v=4");
   const g = module.games[game];
   rules(g.rules);
   boardGame(g);
