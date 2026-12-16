@@ -129,27 +129,55 @@ function tile(id, w, action = null, cls = "", attrs = "") {
       '"',
   );
 }
-const columns = 11;
+const columns = 10;
 function arrange(h, mode, w) {
   const sets = groupTiles(h, w)[mode].sort((a, b) => b.length - a.length);
   const used = new Set(sets.flat());
   const left = h
     .filter((id) => !used.has(id))
     .sort((a, b) => face(a) - face(b));
-  const rows = [[], []];
-  // Keep a space between complete sets and never split a pair across rows.
+  // Place whole sets before allocating gaps. Four pairs fit on a row
+  // only when at least two of them share a boundary.
+  const rows = [[], []],
+    counts = [0, 0];
   for (const set of sets) {
-    const row = rows.find((r) => r.length + set.length <= columns);
-    if (!row) {
-      left.push(...set);
-      continue;
-    }
-    row.push(...set);
-    if (row.length < columns) row.push(null);
+    const i = counts[0] <= counts[1] ? 0 : 1;
+    rows[i].push(set);
+    counts[i] += set.length;
   }
-  for (const row of rows)
-    while (row.length < columns) row.push(left.shift() ?? null);
-  return rows.flat();
+  const split = Math.max(0, Math.ceil(h.length / 2) - counts[0]);
+  return rows.flatMap((sets, i) => {
+    const loose = i === 0 ? left.slice(0, split) : left.slice(split);
+    if (loose.length) sets.push(loose);
+    const gaps = columns - counts[i] - loose.length;
+    const row = [];
+    sets.forEach((set, j) => {
+      if (j > 0 && j <= gaps) row.push(null);
+      row.push(...set);
+    });
+    while (row.length < columns) row.push(null);
+    return row;
+  });
+}
+
+// Saved racks used either nine or eleven slots per row.
+function resizeRack(order) {
+  const width = order.length / 2;
+  const overflow = [];
+  const rack = [0, 1].flatMap((i) => {
+    const start = i * width;
+    const row = order.slice(start, start + Math.min(width, columns));
+    while (row.length < columns) row.push(null);
+    for (const id of order.slice(start + columns, start + width)) {
+      if (id == null) continue;
+      const free = row.lastIndexOf(null);
+      if (free >= 0) row[free] = id;
+      else overflow.push(id);
+    }
+    return row;
+  });
+  for (const id of overflow) rack[rack.indexOf(null)] = id;
+  return rack;
 }
 const okey = {
   players: 4,
@@ -251,9 +279,7 @@ const okey = {
   },
   reconcile(v, u, old) {
     if (!u.order) u.order = arrange(v.h, "groups", v.w);
-    // Preserve both rows of a saved nine-column rack.
-    if (u.order.length === 18)
-      u.order.splice(9, 0, ...Array(columns - 9).fill(null));
+    else if (u.order.length !== columns * 2) u.order = resizeRack(u.order);
     u.order = seq(columns * 2).map((i) =>
       v.h.includes(u.order[i]) ? u.order[i] : null,
     );

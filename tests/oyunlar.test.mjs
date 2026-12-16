@@ -250,10 +250,10 @@ test("Okey · seri ve çift düzeninde taşlar son yuvaya kadar taşınabilir", 
       g.local(v, u, mode);
       const sorted = (a) => a.filter((n) => n != null).sort((x, y) => x - y);
       assert.deepEqual(sorted(u.order), sorted(v.h));
-      assert.equal(u.order.length, 22);
+      assert.equal(u.order.length, 20);
       const first = u.order[0];
-      g.local(v, u, "drop:0:21");
-      assert.equal(u.order[21], first);
+      g.local(v, u, "drop:0:19");
+      assert.equal(u.order[19], first);
       assert.deepEqual(sorted(u.order), sorted(v.h));
     }
   }
@@ -397,7 +397,7 @@ test("Poker · masaya bırakılan kartlar onaydan önce geri alınabilir", () =>
   );
 });
 
-test("Okey · eski kaydın iki sırası da geniş ıstakada korunur", () => {
+test("Okey · 18 yuvalı eski kaydın iki sırası da korunur", () => {
   const g = tiles.okey,
     s = g.deal(1),
     v = g.project(s, 0);
@@ -405,20 +405,22 @@ test("Okey · eski kaydın iki sırası da geniş ıstakada korunur", () => {
   const second = [null, ...v.h.slice(7)];
   const u = { order: [...first, ...second] };
   g.reconcile(v, u);
-  assert.deepEqual(u.order, [...first, null, null, ...second, null, null]);
+  assert.deepEqual(u.order, [...first, null, ...second, null]);
   g.reconcile(v, u);
-  assert.deepEqual(u.order, [...first, null, null, ...second, null, null]);
+  assert.deepEqual(u.order, [...first, null, ...second, null]);
 });
 test("Okey · yedi çift aynı sırada yan yana dizilir", () => {
   const g = tiles.okey;
   const v = { h: [0, 1, 2, 3, 4, 5, 6, 53, 54, 55, 56, 57, 58, 59, 12], w: 30 };
   const u = {};
   g.local(v, u, "pairs");
+  assert.equal(u.order.length, 20);
+  assert.ok(u.order.includes(12));
   for (let i = 0; i < 7; i++) {
     const a = u.order.indexOf(i),
       b = u.order.indexOf(i + 53);
     assert.equal(b, a + 1);
-    assert.equal(Math.floor(a / 11), Math.floor(b / 11));
+    assert.equal(Math.floor(a / 10), Math.floor(b / 10));
   }
 });
 test("Okey · yalnızca seri ve çift seçenekleriyle tek bırakma alanı gösterilir", () => {
@@ -441,4 +443,65 @@ test("Okey · yalnızca seri ve çift seçenekleriyle tek bırakma alanı göste
   assert.doesNotMatch(html, />(Renk|Sayı|Per|Taşı at)<|data-act="out/);
   assert.equal(html.match(/data-slot="discard"/g).length, 1);
   assert.doesNotMatch(g.view({ ...v, legal: [] }, u), /data-slot="discard"/);
+});
+
+test("Okey · 22 yuvalı kayıtta son sütundaki taşlar aynı sıradaki boşluğa taşınır", () => {
+  const h = Array.from({ length: 15 }, (_, i) => i);
+  const u = {
+    order: [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      null,
+      null,
+      null,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      null,
+      null,
+      null,
+      null,
+      14,
+    ],
+  };
+  tiles.okey.reconcile({ h }, u);
+  assert.deepEqual(u.order, [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    null,
+    null,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    null,
+    null,
+    null,
+    14,
+  ]);
+});
+test("Okey · dolu sıranın on birinci taşı diğer sıraya geçer", () => {
+  const h = Array.from({ length: 15 }, (_, i) => i);
+  const u = { order: [...h, ...Array(7).fill(null)] };
+  tiles.okey.reconcile({ h }, u);
+  assert.equal(u.order.length, 20);
+  assert.deepEqual(u.order.slice(0, 10), h.slice(0, 10));
+  assert.deepEqual(u.order.slice(10, 15), [11, 12, 13, 14, 10]);
 });

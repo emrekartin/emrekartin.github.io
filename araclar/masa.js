@@ -381,7 +381,7 @@ async function init() {
     });
   const module =
     game === "okey"
-      ? await import("./masa/okey.js?v=5")
+      ? await import("./masa/okey.js?v=6")
       : game.includes("tavla")
         ? await import("./masa/tahta.js?v=4")
         : await import("./masa/kagit.js?v=4");
