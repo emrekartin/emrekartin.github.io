@@ -239,18 +239,21 @@ test("Tavla · görünen hedef ile hamle motoru her aşamada aynı seçimi yapar
     }
   }
 });
-test("Okey · per dizme, taş değiştirme ve çekme sırasında hiçbir taş kaybolmaz", () => {
+test("Okey · seri ve çift düzeninde taşlar son yuvaya kadar taşınabilir", () => {
   const g = tiles.okey;
   for (let i = 0; i < 40; i++) {
     const s = g.deal(1),
       v = g.project(s, 0),
       u = {};
     g.reconcile(v, u);
-    for (const mode of ["pairs", "color", "groups", "numbers"]) {
+    for (const mode of ["pairs", "groups"]) {
       g.local(v, u, mode);
       const sorted = (a) => a.filter((n) => n != null).sort((x, y) => x - y);
       assert.deepEqual(sorted(u.order), sorted(v.h));
-      g.local(v, u, "drop:0:17");
+      assert.equal(u.order.length, 22);
+      const first = u.order[0];
+      g.local(v, u, "drop:0:21");
+      assert.equal(u.order[21], first);
       assert.deepEqual(sorted(u.order), sorted(v.h));
     }
   }
@@ -392,4 +395,50 @@ test("Poker · masaya bırakılan kartlar onaydan önce geri alınabilir", () =>
     s.hands[0].filter((c, i) => c !== before[i]),
     [s.hands[0][3]],
   );
+});
+
+test("Okey · eski kaydın iki sırası da geniş ıstakada korunur", () => {
+  const g = tiles.okey,
+    s = g.deal(1),
+    v = g.project(s, 0);
+  const first = [...v.h.slice(0, 7), null, null];
+  const second = [null, ...v.h.slice(7)];
+  const u = { order: [...first, ...second] };
+  g.reconcile(v, u);
+  assert.deepEqual(u.order, [...first, null, null, ...second, null, null]);
+  g.reconcile(v, u);
+  assert.deepEqual(u.order, [...first, null, null, ...second, null, null]);
+});
+test("Okey · yedi çift aynı sırada yan yana dizilir", () => {
+  const g = tiles.okey;
+  const v = { h: [0, 1, 2, 3, 4, 5, 6, 53, 54, 55, 56, 57, 58, 59, 12], w: 30 };
+  const u = {};
+  g.local(v, u, "pairs");
+  for (let i = 0; i < 7; i++) {
+    const a = u.order.indexOf(i),
+      b = u.order.indexOf(i + 53);
+    assert.equal(b, a + 1);
+    assert.equal(Math.floor(a / 11), Math.floor(b / 11));
+  }
+});
+test("Okey · yalnızca seri ve çift seçenekleriyle tek bırakma alanı gösterilir", () => {
+  const g = tiles.okey,
+    s = g.deal(1);
+  const v = {
+    ...g.project(s, 0),
+    p: 0,
+    turn: 0,
+    round: 1,
+    legal: g.moves(s),
+    names: ["Sen", "Ece", "Can", "Ada"],
+    total: [0, 0, 0, 0],
+  };
+  const u = {};
+  g.reconcile(v, u);
+  g.local(v, u, "slot:0");
+  const html = g.view(v, u);
+  assert.match(html, />Seri<.*>Çift</);
+  assert.doesNotMatch(html, />(Renk|Sayı|Per|Taşı at)<|data-act="out/);
+  assert.equal(html.match(/data-slot="discard"/g).length, 1);
+  assert.doesNotMatch(g.view({ ...v, legal: [] }, u), /data-slot="discard"/);
 });

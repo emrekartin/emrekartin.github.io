@@ -850,7 +850,7 @@ export class GameStage extends Stage {
       this.highlight(tile, 360);
       this.impact = 365;
       if (v.finish) {
-        this.caption(v.names[p], "Perler açılıyor.", 440);
+        this.caption(v.names[p], "El açılıyor.", 440);
         all(this.table, ".finish .tile").forEach((el, i) =>
           this.fly(el, portrait, el, { ms: 315, delay: 440 + i * 40 }),
         );

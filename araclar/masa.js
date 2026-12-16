@@ -1,5 +1,5 @@
 import { drag, boardDrops } from "./masa/surukle.js?v=4";
-import { GameStage, SolitaireStage } from "./masa/hareket.js?v=4";
+import { GameStage, SolitaireStage } from "./masa/hareket.js?v=5";
 import { seq, points, primary } from "./masa/shared.js?v=3";
 const $ = (id) => document.getElementById(id),
   table = $("table"),
@@ -381,7 +381,7 @@ async function init() {
     });
   const module =
     game === "okey"
-      ? await import("./masa/okey.js?v=4")
+      ? await import("./masa/okey.js?v=5")
       : game.includes("tavla")
         ? await import("./masa/tahta.js?v=4")
         : await import("./masa/kagit.js?v=4");

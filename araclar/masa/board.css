@@ -275,8 +275,16 @@
   }
 }
 
+[data-game="okey"] main {
+  max-width: 1000px;
+}
 [data-game="okey"] #table {
-  --tw: clamp(30px, 7vw, 54px);
+  --tw: clamp(30px, min(7vw, 6svh), 54px);
+  --rack-width: 720px;
+}
+[data-game="okey"] .seatline {
+  max-width: var(--rack-width);
+  margin: 0 auto;
 }
 .ok-table {
   display: grid;
@@ -383,11 +391,11 @@
 }
 .rack {
   display: grid;
-  grid-template-columns: repeat(9, minmax(0, 1fr));
+  grid-template-columns: repeat(var(--columns, 9), minmax(0, 1fr));
   justify-items: center;
   gap: 16px 2px;
   padding: 14px 9px;
-  max-width: 560px;
+  max-width: var(--rack-width);
   position: relative;
   isolation: isolate;
 }
@@ -403,17 +411,19 @@
 .rack .tile {
   touch-action: none;
   width: 100%;
-  --tw: clamp(28px, 9vw, 54px);
+  min-width: 0;
+  min-height: 42px;
+  --tw: clamp(28px, 8.6vw, 60px);
 }
 [data-game="okey"] .seatline .bar {
   padding: 0;
   min-height: 0;
-  gap: 4px;
+  gap: 8px;
 }
 [data-game="okey"] .seatline button {
-  padding: 0 10px;
-  font-size: 13px;
-  min-height: 36px;
+  min-width: 76px;
+  font-size: 14px;
+  min-height: 40px;
   background: #092e2b88;
 }
 .finish {
@@ -441,13 +451,23 @@
   .bank > div {
     font-size: 10px;
   }
+  [data-game="okey"] main {
+    padding-inline: 4px;
+  }
+  [data-game="okey"] .surface {
+    padding-inline: 5px;
+  }
+  [data-game="okey"] .seatline {
+    padding-inline: 6px;
+  }
   .rack {
-    padding: 10px 4px;
-    margin-bottom: 5px;
+    padding: 11px 4px;
+    column-gap: 1px;
+    margin: 10px auto 6px;
   }
   [data-game="okey"] .seatline button {
-    padding: 0 6px;
-    font-size: 12px;
+    min-width: 64px;
+    font-size: 13px;
   }
   [data-game="okey"] .note {
     font-size: 12px;

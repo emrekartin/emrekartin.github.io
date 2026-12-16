@@ -129,37 +129,33 @@ function tile(id, w, action = null, cls = "", attrs = "") {
       '"',
   );
 }
+const columns = 11;
 function arrange(h, mode, w) {
-  const cmp =
-    mode === "numbers"
-      ? (a, b) => rank(face(a)) - rank(face(b)) || face(a) - face(b)
-      : (a, b) => face(a) - face(b);
-  const out = h.slice().sort(cmp);
-  if (!["groups", "pairs"].includes(mode)) return out;
-  const sets = groupTiles(h, w)[mode],
-    left = out.filter((id) => !sets.flat().includes(id)),
-    rows = [[], []];
-  let gaps = 18 - h.length;
-  for (const set of sets.slice().sort((a, b) => b.length - a.length)) {
-    const row = rows.find((r) => 9 - r.length >= set.length);
+  const sets = groupTiles(h, w)[mode].sort((a, b) => b.length - a.length);
+  const used = new Set(sets.flat());
+  const left = h
+    .filter((id) => !used.has(id))
+    .sort((a, b) => face(a) - face(b));
+  const rows = [[], []];
+  // Keep a space between complete sets and never split a pair across rows.
+  for (const set of sets) {
+    const row = rows.find((r) => r.length + set.length <= columns);
     if (!row) {
       left.push(...set);
       continue;
     }
     row.push(...set);
-    if (row.length < 9 && gaps) {
-      row.push(null);
-      gaps--;
-    }
+    if (row.length < columns) row.push(null);
   }
-  for (const r of rows) while (r.length < 9) r.push(left.shift() ?? null);
+  for (const row of rows)
+    while (row.length < columns) row.push(left.shift() ?? null);
   return rows.flat();
 }
 const okey = {
   players: 4,
   pace: 435,
   rules:
-    "<strong>Bir taş çek, bir taş at.</strong> İlk oyuncu 15 taşla başlar. Sıran geldiğinde ortadan veya solundaki son atılan taştan al. Istakanda bir taşa dokun ve Taşı at düğmesine bas. Taşları sürükleyebilir veya seçip başka bir yere dokunarak değiştirebilirsin.|<strong>Perler</strong> Aynı renkte ardışık en az üç sayı veya aynı sayının farklı renkleri. 12-13-1 geçerli, 13-1-2 geçersiz. 14 taşı perlere ya da yedi çifte tamamlayıp fazlayı attığında otomatik bitersin.|<strong>Okey</strong> Göstergenin bir üstü, 13 ise 1. Altın çerçeveli taş her değere geçer. Yıldızlı sahte okey yalnız okeyin basılı değeridir. Normal bitiş 1, çift veya okey atarak bitiş 2 puan.",
+    "<strong>Bir taş çek, bir taş at.</strong> İlk oyuncu 15 taşla başlar. Sıran geldiğinde ortadan veya solundaki son atılan taştan al. Atacağın taşı ıstakanın üstündeki kesik çizgili alana sürükleyip bırak. Istakada taşların yerini sürükleyerek veya önce taşa, sonra hedefe dokunarak değiştirebilirsin.|<strong>Seri</strong> aynı renkte ardışık en az üç taşı veya aynı sayının farklı renklerini bir araya getirir. 12-13-1 geçerli, 13-1-2 geçersiz. <strong>Çift</strong> aynı renk ve sayıdaki taşları yan yana dizer. 14 taşı serilere ya da yedi çifte tamamlayıp fazlayı attığında otomatik bitersin.|<strong>Okey</strong> Göstergenin bir üstü, 13 ise 1. Altın çerçeveli taş her değere geçer. Yıldızlı sahte okey yalnız okeyin basılı değeridir. Normal bitiş 1, çift veya okey atarak bitiş 2 puan.",
   deal(round) {
     const bag = shuffle(seq(106)),
       indicator = face(
@@ -254,8 +250,11 @@ const okey = {
     };
   },
   reconcile(v, u, old) {
-    if (!u.order) u.order = arrange(v.h, "color", v.w);
-    u.order = seq(18).map((i) =>
+    if (!u.order) u.order = arrange(v.h, "groups", v.w);
+    // Preserve both rows of a saved nine-column rack.
+    if (u.order.length === 18)
+      u.order.splice(9, 0, ...Array(columns - 9).fill(null));
+    u.order = seq(columns * 2).map((i) =>
       v.h.includes(u.order[i]) ? u.order[i] : null,
     );
     for (const id of v.h)
@@ -269,10 +268,9 @@ const okey = {
       }
     if (!v.h.includes(u.chosen)) u.chosen = null;
   },
-  local(v, u, k, toast) {
-    if (["color", "numbers", "groups", "pairs"].includes(k)) {
+  local(v, u, k) {
+    if (k === "groups" || k === "pairs") {
       u.order = arrange(v.h, k, v.w);
-      while (u.order.length < 18) u.order.push(null);
       u.chosen = u.drawn = null;
       return;
     }
@@ -289,14 +287,14 @@ const okey = {
       }
       return;
     }
-    let a = type === "drop" ? +x : u.order.indexOf(u.chosen),
+    if (type !== "drop" && type !== "slot") return;
+    const a = type === "drop" ? +x : u.order.indexOf(u.chosen),
       b = type === "drop" ? +y : +x;
     if (type === "drop" && y === "discard") {
-      if (v.legal.includes("out" + u.order[a])) return "out" + u.order[a];
-      return toast(
-        "Taş atmak için sıra sende olmalı ve elinde 15 taş bulunmalı.",
-      );
+      const action = "out" + u.order[a];
+      return v.legal.includes(action) ? action : undefined;
     }
+    if (u.order[b] === undefined) return;
     if (type === "drop" || u.chosen != null) {
       if (a !== b) [u.order[a], u.order[b]] = [u.order[b], u.order[a]];
       u.chosen = null;
@@ -331,7 +329,9 @@ const okey = {
       player((p + 1) % 4) +
       "</div>";
     const rack =
-      '<div class="rack">' +
+      '<div class="rack" style="--columns:' +
+      columns +
+      '">' +
       u.order
         .map((id, i) =>
           tile(
@@ -360,21 +360,11 @@ const okey = {
         ? "Hamle bekleniyor."
         : can("draw")
           ? "Istakaya taş sürükle veya çek."
-          : u.chosen != null
-            ? "Yerini değiştir veya taşı at."
-            : "Taşı seç veya atma alanına sürükle.";
+          : "Atacağın taşı kesik çizgili alana sürükle.";
+    const discarding = !v.end && h.length === 15 && v.legal.length > 0;
     const action = can("draw")
       ? bar(btn("Soldan al", can("take")), primary("Desteden çek", "draw"))
-      : v.legal.length
-        ? bar(
-            btn(
-              "Taşı at",
-              can("out" + u.chosen),
-              "primary",
-              'data-slot="discard"',
-            ),
-          )
-        : "";
+      : "";
     const won = v.finish
       ? '<div class="finish">' +
         v.finish
@@ -388,10 +378,9 @@ const okey = {
       v,
       msg,
       table +
-        '<div class="my-discard" data-slot="discard">' +
-        "<small>" +
-        (h.length === 15 ? "Buraya at" : "Son attığın") +
-        "</small>" +
+        (discarding
+          ? '<div class="my-discard ready" data-slot="discard">'
+          : '<div class="my-discard">') +
         tile(
           d[p],
           w,
@@ -399,25 +388,22 @@ const okey = {
           "",
           'data-discard="' + p + '" aria-description="Attığın son taş"',
         ) +
-        note(
-          v.actor === v.p
-            ? {
-                "Ortadan çekti.": "Ortadan çektin.",
-                "Yerden aldı.": "Yerden aldın.",
-                "Taş attı.": "Taş attın.",
-              }[v.log] || ""
-            : (v.actor != null ? v.names[v.actor] + " · " : "") + v.log,
-        ) +
+        (discarding
+          ? "<strong>Taşı buraya bırak</strong>"
+          : note(
+              v.actor === v.p
+                ? {
+                    "Ortadan çekti.": "Ortadan çektin.",
+                    "Yerden aldı.": "Yerden aldın.",
+                    "Taş attı.": "Taş attın.",
+                  }[v.log] || ""
+                : (v.actor != null ? v.names[v.actor] + " · " : "") + v.log,
+            )) +
         "</div>" +
         won +
         '<div class="seatline">' +
         seat(v, p, h.length + " taş") +
-        bar(
-          local("Renk", "color"),
-          local("Sayı", "numbers"),
-          local("Per", "groups"),
-          local("Çift", "pairs"),
-        ) +
+        bar(local("Seri", "groups"), local("Çift", "pairs")) +
         "</div>" +
         rack,
       action,

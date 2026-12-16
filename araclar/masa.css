@@ -1,4 +1,4 @@
-@import url("./masa/board.css");
+@import url("./masa/board.css?v=5");
 @import url("./masa/cards.css?v=4");
 * {
   box-sizing: border-box;
@@ -1038,21 +1038,53 @@ body.focus header .game-head {
 }
 [data-game="okey"] .my-discard {
   display: flex;
-  gap: 10px;
+  gap: 12px;
   align-items: center;
   justify-content: center;
-  min-height: calc(var(--tw) * 1.4);
+  max-width: var(--rack-width);
+  min-height: calc(var(--tw) * 1.36 + 18px);
+  margin: 12px auto;
+  border-radius: 14px;
+  border: 2px dashed transparent;
 }
-[data-game="okey"] .my-discard small {
-  color: #d9ece7;
-  font-size: 11px;
-  white-space: nowrap;
+[data-game="okey"] .my-discard.ready {
+  color: var(--jade);
+  background: #07282450;
+  border-color: #95eec48c;
+}
+[data-game="okey"] .my-discard.ready strong {
+  font-size: 14px;
+}
+[data-game="okey"] .my-discard.ready .space {
+  border: 1px solid #8ddabb66;
+  background: #041b1c54;
+}
+[data-game="okey"] .my-discard.ready .space::before {
+  content: "↓";
+  color: var(--jade);
+  font: bold 21px sans-serif;
+}
+[data-game="okey"] #table .my-discard.drop-option {
+  border-color: transparent;
+  background-color: #5fffb326;
+}
+[data-game="okey"] #table .my-discard.drop-here {
+  color: var(--gold);
+  background-color: #ffda8c30;
 }
 [data-game="okey"] .my-discard .note {
   margin: 0;
+  min-height: 0;
   padding: 4px;
 }
-
+@media (max-height: 820px) {
+  [data-game="okey"] .my-discard {
+    margin-block: 7px;
+  }
+  [data-game="okey"] .rack {
+    margin-block: 10px;
+  }
+}
 #serve-clock {
   width: 80%;
   height: 3px;
