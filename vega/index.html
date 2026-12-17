@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <meta name="theme-color" content="#050d1c">
+  <title>VEGA — Son Savunma</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 42 34'%3E%3Cpath fill='%234de7ff' d='M0 2h10l11 18L32 2h10L21 34zM15 2h12l-6 10z'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<svg class="icons" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+ <defs>
+  <linearGradient id="gold" x2=".5" y2="1"><stop stop-color="#fffaba"/><stop offset=".45" stop-color="#ffce43"/><stop offset="1" stop-color="#f59109"/></linearGradient>
+  <linearGradient id="icy" x2=".25" y2="1"><stop stop-color="#edffff"/><stop offset=".45" stop-color="#59eaff"/><stop offset="1" stop-color="#138bff"/></linearGradient>
+  <linearGradient id="mint" x2=".75" y2="1"><stop stop-color="#cdfff2"/><stop offset=".5" stop-color="#46ffcb"/><stop offset="1" stop-color="#06af94"/></linearGradient>
+  <symbol id="credit" viewBox="0 0 32 32">
+    <path fill="url(#gold)" d="M16 0 30 8v16l-14 8L2 24V8Z"/><path fill="#a35b00" d="m16 3 11 6.5v13L16 29 5 22.5v-13Z"/>
+    <path fill="#593803" d="m16 5 9.5 5.5v11L16 27l-9.5-5.5v-11Z"/>
+    <path fill="url(#gold)" d="M22.8 10.6 21.3 14h-6.5l-1.7 4h7l-1.4 3.4H11L8.8 19l3-7 2-1.4Z"/>
+  </symbol>
+  <symbol id="wave" viewBox="0 0 36 36">
+    <path fill="url(#icy)" d="m18 0 16 9.5V16L18 6.7 2 16V9.5Z M18 10 32 18v6.6l-14-8-14 8V18Z M18 20l12 7v6.5l-12-7-12 7V27Z"/>
+  </symbol>
+  <symbol id="shield" viewBox="0 0 36 36">
+    <path fill="url(#mint)" fill-rule="evenodd" d="M18 .5 33 6v10Q33 27 18 35 3 27 3 16V6Zm0 4L6.6 8.6V16q0 8 11.4 15 11.4-7 11.4-15V8.6Z"/>
+    <path fill="url(#mint)" d="M18 7 9 10v6q0 6.5 9 12Z"/>
+    <path fill="#23efc3" opacity=".45" d="M18 7l9 3v6q0 6.5-9 12Z"/>
+  </symbol>
+  <symbol id="fast" viewBox="0 0 28 24"><path fill="currentColor" d="M1 3l12 9L1 21Zm13 0 12 9-12 9Z"/></symbol>
+  <symbol id="pause" viewBox="0 0 24 24"><path fill="currentColor" d="M5 3h5v18H5zm9 0h5v18h-5z"/></symbol>
+  <symbol id="settings" viewBox="0 0 24 24">
+    <path fill="currentColor" fill-rule="evenodd" d="m10 1-.8 2.9-1.9.8L4.6 3.3 2 6.1l1.4 2.7-.6 1.4L0 11v3l2.9.8.8 1.8-1.4 2.3 2.8 2.6 2.6-1.3 1.7.6L10 23h4l.6-2.2 1.7-.6 2.6 1.3 2.8-2.6-1.4-2.3.8-1.8L24 14v-3l-2.8-.8-.6-1.4L22 6.1l-2.6-2.8-2.7 1.4-1.9-.8L14 1Zm2 6a5 5 0 1 0 .01 10A5 5 0 0 0 12 7Z"/>
+  </symbol>
+  <symbol id="arrow" viewBox="0 0 30 28"><path fill="currentColor" d="M0 2h8l9 12-9 12H0l9-12Zm13 0h8l9 12-9 12h-8l9-12Z"/></symbol>
+  <symbol id="cross" viewBox="0 0 24 24"><path stroke="currentColor" stroke-width="2.4" d="m4 4 16 16m0-16L4 20"/></symbol>
+ </defs>
+</svg>
+<main id="game" aria-label="Vega Son Savunma">
+  <div id="map">
+    <canvas id="world" aria-label="Savunma haritası"></canvas>
+    <div id="sites"></div>
+  </div>
+  <div class="edges"></div>
+  <header>
+    <div class="brand">
+      <svg viewBox="0 0 68 55" aria-hidden="true">
+        <path fill="url(#icy)" d="M0 2h15l19 32L53 2h15L34 55Z"/>
+        <path fill="#eefbff" d="M20 2h28L34 25Z"/>
+        <path fill="#247aaa" d="m34 34 34-32-34 53Z" opacity=".52"/>
+        <path fill="#051124" d="M34 2 36.1 8 42 10l-5.9 1.7L34 18l-1.8-6.3L26 10l6.2-2Z"/>
+      </svg>
+      <div><b>VEGA</b><small>SON SAVUNMA</small></div>
+    </div>
+    <div class="readout">
+      <div class="meter wave">
+        <svg><use href="#wave"/></svg>
+        <div>AKIN<span><strong id="waveNo">01</strong><em>/ 50</em></span></div>
+      </div>
+      <div class="meter life">
+        <svg><use href="#shield"/></svg>
+        <div>ÜS CANI<span><strong id="lifeNo">20</strong><em>/ 20</em></span></div>
+      </div>
+      <div class="meter funds">
+        <svg><use href="#credit"/></svg>
+        <div>KREDİ<span><strong id="balance">350</strong></span></div>
+      </div>
+    </div>
+    <nav aria-label="Oyun kontrolleri">
+      <button id="speed" class="square" aria-label="Oyun hızını değiştir" title="Hız (H)"><svg><use href="#fast"/></svg><b>1x</b></button>
+      <button id="pauseBtn" class="square" title="Duraklat (Esc)" aria-label="Duraklat"><svg><use href="#pause"/></svg></button>
+      <button id="settingsBtn" class="square" title="Ayarlar ve yardım" aria-label="Ayarlar ve yardım"><svg><use href="#settings"/></svg></button>
+    </nav>
+  </header>
+  <section id="roster" aria-labelledby="rosterTitle">
+    <h2 id="rosterTitle">AKINDAKİ DÜŞMANLAR</h2>
+    <div></div>
+  </section>
+  <footer>
+    <button id="strike" aria-label="Yörünge atışı">
+      <span class="orb">
+        <svg viewBox="0 0 100 100">
+          <defs>
+            <radialGradient id="sky"><stop stop-color="#019bfa"/><stop offset=".55" stop-color="#054795"/><stop offset="1" stop-color="#041733"/></radialGradient>
+            <radialGradient id="burst"><stop stop-color="#fff"/><stop offset=".14" stop-color="#fff"/><stop offset=".38" stop-color="#60fcff"/><stop offset="1" stop-color="#0285ff" stop-opacity="0"/></radialGradient>
+            <clipPath id="crop"><circle cx="50" cy="50" r="43"/></clipPath>
+          </defs>
+          <g clip-path="url(#crop)">
+            <rect width="100" height="100" fill="url(#sky)"/>
+            <path fill="#378fff" d="M-2 64 81 0h44L35 68Z"/>
+            <path fill="#0af" d="m17 65 62-67h32L36 69Z"/>
+            <path fill="#4af9ff" d="M26 67 88-4h21L36 71Z"/>
+            <path fill="white" d="M30 66 93-6h11L34 69Z"/>
+            <path stroke="#8eeaff" stroke-width="1.5" d="M8 62 67 0M48 63l57-54M62 58l42-37M23 57 66 9"/>
+            <ellipse cx="36" cy="68" rx="44" ry="13" stroke="#68dbff" fill="#011a40" stroke-width="2"/>
+            <ellipse cx="36" cy="68" rx="42" ry="22" fill="url(#burst)"/>
+            <path fill="#ecffff" d="M-4 42 26 62l-9-18 15 17 42-28-24 25 42-5-45 14 30 4-42 1-30-4 18-2Z"/>
+            <circle cx="34" cy="65" r="6" fill="white"/>
+            <path fill="#062e61" d="m-8 72 20 9 8-4 10 5 10-4 10 5 14-10 8 2 20-11 13 40H-5Z"/>
+          </g>
+          <circle cx="50" cy="50" r="43" fill="none" stroke="#64dfff" stroke-width="1.5"/>
+        </svg>
+        <b id="cooldown"></b>
+      </span>
+      <span class="strike-copy"><strong>YÖRÜNGE ATIŞI</strong><small id="strikeStatus">HAZIR</small></span>
+      <kbd>Q</kbd>
+    </button>
+    <div id="deck" aria-label="İnşa edilecek kuleler"></div>
+    <div class="wave-control">
+      <div id="incoming"></div>
+      <button id="start">
+        <span id="progress"></span>
+        <strong>AKINI BAŞLAT</strong><svg><use href="#arrow"/></svg>
+      </button>
+    </div>
+  </footer>
+  <div id="tip" hidden></div>
+  <div id="notice" role="status" hidden></div>
+  <div id="prompt" hidden><span></span><button aria-label="İptal"><svg><use href="#cross"/></svg></button></div>
+  <section id="inspector" hidden aria-label="Kule ayrıntısı"></section>
+  <div id="shade" hidden>
+    <section id="dialog" role="dialog" aria-modal="true" aria-labelledby="dialogTitle"></section>
+  </div>
+  <div id="loader"><strong>VEGA</strong><span>SAVUNMA SİSTEMLERİ YÜKLENİYOR</span></div>
+</main>
+<script src="engine.js"></script>
+<script src="renderer.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
